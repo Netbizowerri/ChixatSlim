@@ -74,6 +74,21 @@ export default function HomePage({ products, onOpenProduct, onShopAll, formatPri
         <div className="absolute bottom-0 left-0 w-[400px] h-[400px] rounded-full opacity-10"
           style={{ background: "radial-gradient(circle, #fb7185, transparent 70%)" }} />
 
+        {/* Mobile: product image as right-side background */}
+        <div className="absolute inset-0 lg:hidden pointer-events-none overflow-hidden">
+          <div className="absolute inset-0 z-[2]"
+            style={{ background: "linear-gradient(to right, #0f0f0f 0%, #0f0f0f 30%, rgba(15,15,15,0.3) 60%, transparent 85%)" }}
+          />
+          <div className="absolute inset-0 z-[1] flex items-center justify-end">
+            <img
+              src="https://i.ibb.co/FLmpGMSN/Whats-App-Image-2026-05-05-at-6-54-32-AM.jpg"
+              alt=""
+              className="h-3/4 w-auto object-contain opacity-20"
+              style={{ marginRight: "-25%" }}
+            />
+          </div>
+        </div>
+
         <div className="max-w-7xl mx-auto px-4 py-24 lg:py-32 grid lg:grid-cols-2 gap-16 items-center relative z-10">
           {/* Left copy */}
           <div>

@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ShoppingCart, Search, Menu, X, Phone, Star } from "lucide-react";
+import PaystackPop from "@paystack/inline-js";
 import HomePage from "./components/HomePage";
+import AdminPanel from "./components/admin/AdminPanel";
 
 // ─── Types ────────────────────────────────────────────────────────
 interface Product {
@@ -275,7 +277,7 @@ export default function App() {
   });
   const [orderPlaced, setOrderPlaced] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [view, setView] = useState<"home" | "shop">("home");
+  const [view, setView] = useState<"home" | "shop" | "admin">("home");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const toastIdRef = useRef(0);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -307,6 +309,20 @@ const bannerTimerRef = useRef<any>(undefined);
       document.body.style.overflow = "";
     }
   }, [cartOpen, selectedProduct, checkoutOpen]);
+
+  // Admin login via URL hash
+  useEffect(() => {
+    const checkHash = () => {
+      const hash = window.location.hash.toLowerCase();
+      if (hash === "#/adminlogin" || hash === "#adminlogin") {
+        setView("admin");
+        window.location.hash = "";
+      }
+    };
+    checkHash();
+    window.addEventListener("hashchange", checkHash);
+    return () => window.removeEventListener("hashchange", checkHash);
+  }, []);
 
   const addToast = useCallback((message: string, type: ToastMessage["type"] = "success") => {
     const id = ++toastIdRef.current;
@@ -416,34 +432,95 @@ const bannerTimerRef = useRef<any>(undefined);
       };
     });
 
-    const orderPayload = {
-      type: "new_order",
-      store: "CHIXAT SLIM FIT",
-      customer: {
-        name: orderForm.name,
-        phone: orderForm.phone,
-        email: orderForm.email,
-        address: orderForm.address,
-        city: orderForm.city,
-        state: orderForm.state,
-      },
-      items: orderItems,
-      total: cartTotal,
-      timestamp: new Date().toISOString(),
-    };
+    const customerEmail =
+      orderForm.email || `${orderForm.phone}@order.chixatslimfit.com`;
+    const paystackKey = import.meta.env.VITE_PAYSTACK_PUBLIC_KEY;
 
-    try {
-      await sendOrderNotification(orderPayload);
-      setOrderPlaced(true);
-      setCart([]);
-      addToast("Order placed successfully! ", "success");
-    } catch {
-      addToast("Order submitted! We'll contact you soon.", "success");
-      setOrderPlaced(true);
-      setCart([]);
-    } finally {
+    if (!paystackKey || paystackKey.includes("xxxxxxxx")) {
+      addToast(
+        "Payment system not configured. Please contact support.",
+        "error"
+      );
       setIsSubmitting(false);
+      return;
     }
+
+    const reference = `CHX-${Date.now()}-${Math.random()
+      .toString(36)
+      .substring(2, 8)
+      .toUpperCase()}`;
+    const amountInKobo = cartTotal * 100;
+
+    const paystackInstance = new PaystackPop();
+
+    paystackInstance.newTransaction({
+      key: paystackKey,
+      email: customerEmail,
+      amount: amountInKobo,
+      currency: "NGN",
+      reference,
+      phone: orderForm.phone,
+      firstName: orderForm.name.split(" ")[0] || "",
+      lastName: orderForm.name.split(" ").slice(1).join(" ") || "",
+      metadata: {
+        custom_fields: [
+          {
+            display_name: "Delivery Address",
+            variable_name: "delivery_address",
+            value: `${orderForm.address}, ${orderForm.city}, ${orderForm.state}`,
+          },
+          {
+            display_name: "Items Ordered",
+            variable_name: "items_ordered",
+            value: orderItems
+              .map((i) => `${i.product} x${i.quantity}`)
+              .join(", "),
+          },
+        ],
+      },
+      onSuccess: async (transaction) => {
+        const orderPayload = {
+          type: "new_order",
+          store: "CHIXAT SLIM FIT",
+          payment: {
+            method: "Paystack",
+            reference: transaction.reference,
+            amount: cartTotal,
+            status: "paid",
+          },
+          customer: {
+            name: orderForm.name,
+            phone: orderForm.phone,
+            email: customerEmail,
+            address: orderForm.address,
+            city: orderForm.city,
+            state: orderForm.state,
+          },
+          items: orderItems,
+          total: cartTotal,
+          timestamp: new Date().toISOString(),
+        };
+
+        try {
+          await sendOrderNotification(orderPayload);
+        } catch {
+          // order still placed even if webhook fails
+        }
+
+        setOrderPlaced(true);
+        setCart([]);
+        addToast("Payment successful! Order placed. 🎉", "success");
+        setIsSubmitting(false);
+      },
+      onCancel: () => {
+        addToast("Payment cancelled. You can try again.", "info");
+        setIsSubmitting(false);
+      },
+      onError: (error: { message: string }) => {
+        addToast(`Payment error: ${error.message}`, "error");
+        setIsSubmitting(false);
+      },
+    });
   };
 
   // ─── Render ───────────────────────────────────────────────────────
@@ -815,6 +892,8 @@ const bannerTimerRef = useRef<any>(undefined);
           </motion.div>
         )}
       </AnimatePresence>
+
+      {view === "admin" && <AdminPanel />}
 
       {/* ─── Product Detail Modal ─── */}
       {selectedProduct && (
@@ -1303,7 +1382,7 @@ const bannerTimerRef = useRef<any>(undefined);
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full bg-orange-500 hover:bg-orange-600 disabled:bg-orange-300 text-white font-bold py-3.5 rounded-lg transition text-base mt-2"
+                  className="w-full bg-orange-500 hover:bg-orange-600 disabled:bg-orange-300 text-white font-bold py-3.5 rounded-lg transition text-base mt-2 flex items-center justify-center gap-2"
                 >
                   {isSubmitting ? (
                     <span className="flex items-center justify-center gap-2">
@@ -1314,9 +1393,12 @@ const bannerTimerRef = useRef<any>(undefined);
                       Processing...
                     </span>
                   ) : (
-                    `PLACE ORDER — ${formatPrice(cartTotal)}`
+                    <>Pay with Paystack — {formatPrice(cartTotal)}</>
                   )}
                 </button>
+                <p className="text-center text-xs text-gray-400 mt-2">
+                  🔒 Secured by Paystack. Cards, USSD, Bank Transfer & more.
+                </p>
               </form>
             </div>
           </div>
@@ -1333,11 +1415,11 @@ const bannerTimerRef = useRef<any>(undefined);
               </svg>
             </div>
             <h3 className="text-2xl font-bold text-gray-800 mb-2">
-              Order Placed! 🎉
+              Payment Successful! 🎉
             </h3>
             <p className="text-gray-500 mb-6">
-              Thank you for shopping with CHIXAT SLIM FIT! Our team will contact
-              you shortly to confirm your order.
+              Thank you for shopping with CHIXAT SLIM FIT! Your payment has been
+              received and our team will contact you shortly to confirm delivery.
             </p>
             <div className="bg-orange-50 rounded-lg p-4 mb-6">
               <p className="text-sm text-orange-700 font-medium">
@@ -1440,7 +1522,7 @@ const bannerTimerRef = useRef<any>(undefined);
           </div>
 
           <div className="border-t border-white/10 mt-8 pt-6 text-center text-gray-500 text-sm">
-            © 2026 <span className="text-orange-400 font-bold">CHIXAT SLIM FIT</span>. All rights reserved. Premium Weightloss & Body Transformation Products.
+            © 2026 <span className="text-orange-400 font-bold">CHIXAT SLIM FIT</span>. All rights reserved.
           </div>
         </div>
       </footer>
