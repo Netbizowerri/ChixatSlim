@@ -59,7 +59,7 @@ const STEPS = [
   { num: "03", title: "Wear & Transform Daily", desc: "6–8 hours a day is all it takes. Pair with light exercise for dramatically accelerated results." },
 ];
 
-const FEATURED_IDS = [1, 2, 3, 6, 7, 8];
+const FEATURED_IDS = [1, 3, 6, 7, 8];
 
 export default function HomePage({ products, onOpenProduct, onShopAll, formatPrice }: HomePageProps) {
   const featured = products.filter(p => FEATURED_IDS.includes(p.id));

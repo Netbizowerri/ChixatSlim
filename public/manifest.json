@@ -1,16 +1,20 @@
 {
-  "name": "CHIXAT SLIM FIT",
+  "name": "CHIXAT SLIM FIT — Premium Shapewear",
   "short_name": "CHIXAT",
-  "description": "Premium Colombian shapewear and body shaping products",
+  "description": "Premium Colombian shapewear, fajas, tummy control, and body shaping products. Nigeria's #1 body transformation brand.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
+  "background_color": "#0f0f0f",
   "theme_color": "#f97316",
+  "orientation": "portrait-primary",
+  "categories": ["shopping", "health", "fitness"],
   "icons": [
     {
       "src": "/favicon.svg",
       "sizes": "any",
-      "type": "image/svg+xml"
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
     }
   ]
 }

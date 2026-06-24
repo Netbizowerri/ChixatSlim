@@ -35,33 +35,20 @@ interface ToastMessage {
 const PRODUCTS: Product[] = [
   {
     id: 1,
-    name: "Colombian Faja - Classic",
+    name: "Colombian Faja",
     price: 60000,
     sizes: ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"],
     colors: ["Black", "Skin"],
     images: [
       "https://i.ibb.co/FLmpGMSN/Whats-App-Image-2026-05-05-at-6-54-32-AM.jpg",
       "https://i.ibb.co/mCLcJKVD/Whats-App-Image-2026-05-05-at-6-54-32-AM-2.jpg",
-    ],
-    category: "Faja",
-    badge: "Best Seller",
-    description:
-      "Premium Colombian shapewear designed for maximum waist control and body sculpting. Features reinforced compression panels, breathable fabric, and comfortable boning for all-day wear.",
-  },
-  {
-    id: 2,
-    name: "Colombian Faja - Sport",
-    price: 60000,
-    sizes: ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"],
-    colors: ["Black", "Skin"],
-    images: [
       "https://i.ibb.co/pjN3xf89/Whats-App-Image-2026-05-05-at-6-54-31-AM-1.jpg",
       "https://i.ibb.co/67W4P0qm/Whats-App-Image-2026-05-05-at-6-54-32-AM-1.jpg",
     ],
     category: "Faja",
-    badge: "New Arrival",
+    badge: "Best Seller",
     description:
-      "Athletic-inspired Colombian faja with enhanced mobility and support. Perfect for workouts, post-surgery recovery, or everyday shaping. Double-layer compression technology.",
+      "Premium Colombian shapewear designed for maximum waist control and body sculpting. Features reinforced compression panels, breathable fabric, and comfortable boning for all-day wear. Also includes our athletic-inspired Sport variant with enhanced mobility and double-layer compression technology.",
   },
   {
     id: 3,
@@ -161,7 +148,7 @@ const PRODUCTS: Product[] = [
     category: "Combo",
     badge: "Value Bundle",
     description:
-      "Complete slimming combo bundle with four different body-shaping essentials. Includes a mix of our top-rated waist trainers, tummy control tights, and wraps for a complete body transformation.",
+      "Designed to enhance weight loss, stabilize metabolism, support body detoxification, and suppress appetite. This 4-in-1 bundle combines our top-rated body shapers for a complete transformation experience.",
   },
   {
     id: 9,
@@ -186,7 +173,7 @@ const PRODUCTS: Product[] = [
     sizes: [],
     colors: [],
     images: [
-      "https://i.ibb.co/cnhf3Z6/Gemini-Generated-Image-6ynlq26ynlq26ynl-1.png",
+      "https://i.ibb.co/Q7WWwYJZ/Chixatslimfit.jpg",
       "https://i.ibb.co/XkGKYDZV/Whats-App-Image-2026-05-05-at-7-20-27-AM-1.jpg",
       "https://i.ibb.co/LdQFMjzB/Whats-App-Image-2026-05-05-at-7-20-28-AM-1.jpg",
       "https://i.ibb.co/qVL2w5H/Whats-App-Image-2026-05-05-at-7-20-28-AM.jpg",
@@ -194,7 +181,7 @@ const PRODUCTS: Product[] = [
     category: "Combo",
     badge: "Special Offer",
     description:
-      "Our curated 3-product combo pack. Get three high-performance body shaper essentials at a discounted bundle price. Perfect for maintaining your silhouette throughout the week.",
+      "Formulated to enhance weight loss, stabilize metabolism, promote body detoxification, and curb appetite. Three powerful body-shaping essentials at a discounted bundle price.",
   },
 ];
 
@@ -436,9 +423,9 @@ const bannerTimerRef = useRef<any>(undefined);
       orderForm.email || `${orderForm.phone}@order.chixatslimfit.com`;
     const paystackKey = import.meta.env.VITE_PAYSTACK_PUBLIC_KEY;
 
-    if (!paystackKey || paystackKey.includes("xxxxxxxx")) {
+    if (!paystackKey || paystackKey === "" || paystackKey.startsWith("pk_test_xxxx")) {
       addToast(
-        "Payment system not configured. Please contact support.",
+        "Payment system is currently unavailable. Please contact support or call to order.",
         "error"
       );
       setIsSubmitting(false);
