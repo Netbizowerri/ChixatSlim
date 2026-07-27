@@ -46,7 +46,7 @@ const DEFAULT_CATEGORIES = [
   "Wraps",
   "Waist Trainer",
   "Body Shaper",
-  "Combo",
+  "Teas",
 ];
 
 const SIZE_OPTIONS = ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"];
@@ -141,9 +141,9 @@ export default function AdminDashboard() {
         { id: 5, name: "Tummy Wrap", price: 7000, sizes: [], colors: [], images: ["https://i.ibb.co/myp4QvRM/Whats-App-Image-2026-05-05-at-6-55-50-AM-2.jpg"], category: "Wraps", badge: "", description: "Flexible tummy wrap for targeted compression." },
         { id: 6, name: "Tummy Compressing Waist Trainer", price: 40000, sizes: [], colors: [], images: ["https://i.ibb.co/JR1xjZmx/Whats-App-Image-2026-05-05-at-6-58-06-AM-1.jpg", "https://i.ibb.co/PG7JXsnC/Whats-App-Image-2026-05-05-at-6-58-06-AM.jpg"], category: "Waist Trainer", badge: "Best Seller", description: "Advanced waist trainer with dual-layer compression." },
         { id: 7, name: "Seamless Body Shaper Open Back", price: 30000, sizes: ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"], colors: ["Black", "Skin"], images: ["https://i.ibb.co/QjdHVtqN/Whats-App-Image-2026-05-05-at-6-57-00-AM-4.jpg", "https://i.ibb.co/ZHJNhMtX/Whats-App-Image-2026-05-05-at-6-57-00-AM-5.jpg"], category: "Body Shaper", badge: "Popular", description: "Seamless open-back body shaper for invisible sculpting." },
-        { id: 8, name: "Full Combo (4 Different Products)", price: 56000, sizes: [], colors: [], images: ["https://i.ibb.co/g4KXXfCK/Whats-App-Image-2026-05-05-at-6-57-00-AM.jpg"], category: "Combo", badge: "Hot Deal", description: "Enhances weight loss, stabilizes metabolism, supports body detoxification, and suppresses appetite." },
+        { id: 8, name: "Full Combo (4 Different Products)", price: 56000, sizes: [], colors: [], images: ["https://i.ibb.co/8gjKgGTd/Gemini-Generated-Image-rgmwfhrgmwfhrgmw-1.png"], category: "Teas", badge: "Hot Deal", description: "Enhances weight loss, stabilizes metabolism, supports body detoxification, and suppresses appetite." },
         { id: 9, name: "Seamless Body Shaper Closed Back", price: 30000, sizes: ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"], colors: ["Black"], images: ["https://i.ibb.co/mykXpXHM/Whats-App-Image-2026-05-05-at-6-59-22-AM.jpg", "https://i.ibb.co/8JxhJQnG/Whats-App-Image-2026-05-05-at-6-59-22-AM-1.jpg"], category: "Body Shaper", badge: "", description: "Full-coverage seamless body shaper with integrated compression." },
-        { id: 10, name: "3 Product Combo", price: 46000, sizes: [], colors: [], images: ["https://i.ibb.co/Q7WWwYJZ/Chixatslimfit.jpg", "https://i.ibb.co/NcMGLBFZ/Whats-App-Image-2026-05-05-at-6-59-23-AM.jpg"], category: "Combo", badge: "Best Seller", description: "Enhances weight loss, stabilizes metabolism, promotes body detoxification, and suppresses appetite." },
+        { id: 10, name: "3 Product Combo", price: 46000, sizes: [], colors: [], images: ["https://i.ibb.co/tg5fBP6/Chixatslimfit-2.jpg", "https://i.ibb.co/NcMGLBFZ/Whats-App-Image-2026-05-05-at-6-59-23-AM.jpg"], category: "Teas", badge: "Best Seller", description: "Enhances weight loss, stabilizes metabolism, promotes body detoxification, and suppresses appetite." },
       ];
 
       for (const p of hardcoded) {
@@ -423,7 +423,7 @@ export default function AdminDashboard() {
                       >
                         {p.images?.[0] ? (
                           <img
-                            src={p.images[0] + "?w=80"}
+                            src={p.images[0]}
                             alt=""
                             className="w-10 h-10 rounded object-cover flex-shrink-0"
                           />
@@ -498,7 +498,7 @@ export default function AdminDashboard() {
                             <td className="px-4 py-3">
                               {p.images && p.images[0] ? (
                                 <img
-                                  src={p.images[0] + "?w=80"}
+                                  src={p.images[0]}
                                   alt=""
                                   className="w-10 h-10 rounded-lg object-cover"
                                 />

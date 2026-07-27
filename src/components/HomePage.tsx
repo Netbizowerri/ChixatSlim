@@ -59,7 +59,7 @@ const STEPS = [
   { num: "03", title: "Wear & Transform Daily", desc: "6–8 hours a day is all it takes. Pair with light exercise for dramatically accelerated results." },
 ];
 
-const FEATURED_IDS = [1, 3, 6, 7, 8];
+const FEATURED_IDS = [1, 3, 6, 7, 8, 10];
 
 export default function HomePage({ products, onOpenProduct, onShopAll, formatPrice }: HomePageProps) {
   const featured = products.filter(p => FEATURED_IDS.includes(p.id));
@@ -314,7 +314,7 @@ export default function HomePage({ products, onOpenProduct, onShopAll, formatPri
                 >
                   <div className="relative aspect-square overflow-hidden bg-gray-100">
                     <img
-                      src={product.images[0] + "?w=500"}
+                      src={product.images[0]}
                       alt={product.name}
                       className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                       loading="lazy"
@@ -358,6 +358,36 @@ export default function HomePage({ products, onOpenProduct, onShopAll, formatPri
               >
                 View All Products <ArrowRight size={16} />
               </motion.button>
+            </div>
+          </FadeUp>
+        </div>
+      </section>
+
+      {/* ── VIDEO SHOWCASE ── */}
+      <section className="py-24 bg-black relative overflow-hidden">
+        <div className="absolute inset-0 opacity-10"
+          style={{ background: "radial-gradient(ellipse at 50% 50%, #f97316 0%, transparent 70%)" }} />
+        <div className="max-w-5xl mx-auto px-4 relative z-10">
+          <FadeUp>
+            <div className="text-center mb-12">
+              <span className="text-orange-400 font-bold text-sm uppercase tracking-widest">See It In Action</span>
+              <h2 className="font-display text-4xl md:text-5xl font-black text-white mt-2">
+                Watch the <span className="gradient-text">Transformation</span>
+              </h2>
+              <p className="text-gray-400 mt-4 max-w-xl mx-auto text-sm">
+                Our premium combo teas work from within — detox, boost metabolism, and sculpt the silhouette you deserve.
+              </p>
+            </div>
+          </FadeUp>
+          <FadeUp delay={0.15}>
+            <div className="relative rounded-2xl overflow-hidden shadow-2xl border border-white/10 aspect-video">
+              <iframe
+                src="https://player.vimeo.com/video/1213236455?title=0&byline=0&portrait=0"
+                className="absolute inset-0 w-full h-full"
+                allow="autoplay; fullscreen"
+                allowFullScreen
+                title="ChixatSlim Transformation Video"
+              />
             </div>
           </FadeUp>
         </div>
@@ -492,7 +522,7 @@ export default function HomePage({ products, onOpenProduct, onShopAll, formatPri
             >
               Shop Now & Transform <Flame size={20} />
             </motion.button>
-            <p className="text-gray-500 text-sm mt-6">📞 Call to Order: 07006000000 · 02018883300</p>
+            <p className="text-gray-500 text-sm mt-6">📞 Call to Order: +234 911 454 6210</p>
           </FadeUp>
         </div>
       </section>

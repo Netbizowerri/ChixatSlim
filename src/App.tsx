@@ -4,186 +4,8 @@ import { ShoppingCart, Search, Menu, X, Phone, Star } from "lucide-react";
 import PaystackPop from "@paystack/inline-js";
 import HomePage from "./components/HomePage";
 import AdminPanel from "./components/admin/AdminPanel";
-
-// ─── Types ────────────────────────────────────────────────────────
-interface Product {
-  id: number;
-  name: string;
-  price: number;
-  sizes: string[];
-  colors: string[];
-  images: string[];
-  category: string;
-  badge?: string;
-  description: string;
-}
-
-interface CartItem {
-  productId: number;
-  size: string;
-  color: string;
-  quantity: number;
-}
-
-interface ToastMessage {
-  id: number;
-  message: string;
-  type: "success" | "error" | "info";
-}
-
-// ─── Product Data ─────────────────────────────────────────────────
-const PRODUCTS: Product[] = [
-  {
-    id: 1,
-    name: "Colombian Faja",
-    price: 60000,
-    sizes: ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"],
-    colors: ["Black", "Skin"],
-    images: [
-      "https://i.ibb.co/FLmpGMSN/Whats-App-Image-2026-05-05-at-6-54-32-AM.jpg",
-      "https://i.ibb.co/mCLcJKVD/Whats-App-Image-2026-05-05-at-6-54-32-AM-2.jpg",
-      "https://i.ibb.co/pjN3xf89/Whats-App-Image-2026-05-05-at-6-54-31-AM-1.jpg",
-      "https://i.ibb.co/67W4P0qm/Whats-App-Image-2026-05-05-at-6-54-32-AM-1.jpg",
-    ],
-    category: "Faja",
-    badge: "Best Seller",
-    description:
-      "Premium Colombian shapewear designed for maximum waist control and body sculpting. Features reinforced compression panels, breathable fabric, and comfortable boning for all-day wear. Also includes our athletic-inspired Sport variant with enhanced mobility and double-layer compression technology.",
-  },
-  {
-    id: 3,
-    name: "Tummy Control Tight",
-    price: 45000,
-    sizes: ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"],
-    colors: ["Black"],
-    images: [
-      "https://i.ibb.co/99BySG7z/Whats-App-Image-2026-05-05-at-6-55-49-AM.jpg",
-      "https://i.ibb.co/VYkvr28b/Whats-App-Image-2026-05-05-at-6-55-50-AM-1.jpg",
-      "https://i.ibb.co/mF6zsyyK/Whats-App-Image-2026-05-05-at-6-55-50-AM.jpg",
-      "https://i.ibb.co/CNZ9zSt/Whats-App-Image-2026-05-05-at-6-55-49-AM-1.jpg",
-    ],
-    category: "Tummy Control",
-    badge: "Hot Deal",
-    description:
-      "High-waist tummy control tight with targeted abdominal compression. Seamless design prevents rolling, provides smooth silhouette under any outfit.",
-  },
-  {
-    id: 4,
-    name: "Tummy Control Tight Shorts",
-    price: 45000,
-    sizes: ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"],
-    colors: ["Black", "Skin"],
-    images: [
-      "https://i.ibb.co/CK09fHZ2/Whats-App-Image-2026-05-05-at-6-57-00-AM-3.jpg",
-      "https://i.ibb.co/JWsbNbS7/Whats-App-Image-2026-05-05-at-6-57-00-AM-2.jpg",
-      "https://i.ibb.co/Z6F8KK0R/Whats-App-Image-2026-05-05-at-6-57-00-AM-1.jpg",
-      "https://i.ibb.co/4nqpZ3wd/Whats-App-Image-2026-05-05-at-6-57-00-AM.jpg",
-    ],
-    category: "Shorts",
-    badge: "Popular",
-    description:
-      "Tummy control compression shorts with extended thigh coverage. Non-slip silicone grip prevents riding up. Ideal for wearing under skirts, dresses, and shorts.",
-  },
-  {
-    id: 5,
-    name: "Tummy Wrap",
-    price: 7000,
-    sizes: [],
-    colors: [],
-    images: [
-      "https://i.ibb.co/RGX3W7Gv/Whats-App-Image-2026-05-05-at-6-57-24-AM.jpg",
-      "https://i.ibb.co/DDTghWmn/Whats-App-Image-2026-05-05-at-6-57-25-AM.jpg",
-    ],
-    category: "Wraps",
-    badge: "Budget Pick",
-    description:
-      "Lightweight tummy wrap for everyday waist support and gentle compression. Easy to wear, adjustable, and ideal for quick shaping throughout the day.",
-  },
-  {
-    id: 6,
-    name: "Tummy Compressing Waist Trainer",
-    price: 40000,
-    sizes: [],
-    colors: [],
-    images: [
-      "https://i.ibb.co/B5pYmD9z/Whats-App-Image-2026-05-05-at-7-00-17-AM.jpg",
-    ],
-    category: "Waist Trainer",
-    badge: "Trending",
-    description:
-      "Firm compression waist trainer built to sculpt your midsection, support posture, and enhance your silhouette during workouts or daily wear.",
-  },
-  {
-    id: 7,
-    name: "Seamless Body Shaper Open Back",
-    price: 30000,
-    sizes: ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"],
-    colors: ["Black", "Skin"],
-    images: [
-      "https://i.ibb.co/0pZRWx0F/Whats-App-Image-2026-05-05-at-7-12-32-AM.jpg",
-      "https://i.ibb.co/rGvh1vNj/Whats-App-Image-2026-05-05-at-7-12-31-AM-1.jpg",
-      "https://i.ibb.co/G3krzC3Y/Whats-App-Image-2026-05-05-at-7-12-31-AM.jpg",
-      "https://i.ibb.co/cc97bfg0/Whats-App-Image-2026-05-05-at-7-12-30-AM-1.jpg",
-      "https://i.ibb.co/j9rcgDBV/Whats-App-Image-2026-05-05-at-7-12-30-AM.jpg",
-      "https://i.ibb.co/KcGQtPmr/Whats-App-Image-2026-05-05-at-7-12-29-AM.jpg",
-    ],
-    category: "Body Shaper",
-    badge: "Editor’s Pick",
-    description:
-      "Seamless open-back body shaper that smooths the waist, tummy, and hips while staying invisible under dresses and occasion wear.",
-  },
-  {
-    id: 8,
-    name: "Full Combo (4 Different Products)",
-    price: 56000,
-    sizes: [],
-    colors: [],
-    images: [
-      "https://i.ibb.co/bnj0yVz/Gemini-Generated-Image-rgmwfhrgmwfhrgmw-1.png",
-      "https://i.ibb.co/LdQFMjzB/Whats-App-Image-2026-05-05-at-7-20-28-AM-1.jpg",
-      "https://i.ibb.co/qVL2w5H/Whats-App-Image-2026-05-05-at-7-20-28-AM.jpg",
-      "https://i.ibb.co/XkGKYDZV/Whats-App-Image-2026-05-05-at-7-20-27-AM-1.jpg",
-      "https://i.ibb.co/ch40VZst/Whats-App-Image-2026-05-05-at-7-20-27-AM.jpg",
-    ],
-    category: "Combo",
-    badge: "Value Bundle",
-    description:
-      "Designed to enhance weight loss, stabilize metabolism, support body detoxification, and suppress appetite. This 4-in-1 bundle combines our top-rated body shapers for a complete transformation experience.",
-  },
-  {
-    id: 9,
-    name: "Seamless Body Shaper Closed Back",
-    price: 30000,
-    sizes: ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"],
-    colors: ["Black"],
-    images: [
-      "https://i.ibb.co/XkLFPt46/Whats-App-Image-2026-05-05-at-7-13-53-AM.jpg",
-      "https://i.ibb.co/gLW8TZYH/Whats-App-Image-2026-05-05-at-7-13-54-AM-1.jpg",
-      "https://i.ibb.co/1G1NLvzx/Whats-App-Image-2026-05-05-at-7-13-54-AM.jpg",
-    ],
-    category: "Body Shaper",
-    badge: "Classic",
-    description:
-      "Seamless closed-back body shaper designed for full torso compression and smooth lines. Perfect for everyday wear under any outfit with maximum coverage and support.",
-  },
-  {
-    id: 10,
-    name: "3 Product Combo",
-    price: 46000,
-    sizes: [],
-    colors: [],
-    images: [
-      "https://i.ibb.co/Q7WWwYJZ/Chixatslimfit.jpg",
-      "https://i.ibb.co/XkGKYDZV/Whats-App-Image-2026-05-05-at-7-20-27-AM-1.jpg",
-      "https://i.ibb.co/LdQFMjzB/Whats-App-Image-2026-05-05-at-7-20-28-AM-1.jpg",
-      "https://i.ibb.co/qVL2w5H/Whats-App-Image-2026-05-05-at-7-20-28-AM.jpg",
-    ],
-    category: "Combo",
-    badge: "Special Offer",
-    description:
-      "Formulated to enhance weight loss, stabilize metabolism, promote body detoxification, and curb appetite. Three powerful body-shaping essentials at a discounted bundle price.",
-  },
-];
+import { loadProducts } from "./lib/productService";
+import type { Product, CartItem, ToastMessage } from "./lib/types";
 
 const CATEGORIES = [
   { id: "all", name: "All Products", icon: "🛍️" },
@@ -193,7 +15,7 @@ const CATEGORIES = [
   { id: "Wraps", name: "Tummy Wraps", icon: "🎀" },
   { id: "Waist Trainer", name: "Waist Trainers", icon: "🏋️" },
   { id: "Body Shaper", name: "Body Shapers", icon: "💃" },
-  { id: "Combo", name: "Combo Deals", icon: "📦" },
+  { id: "Teas", name: "Teas", icon: "🫖" },
 ];
 
 const BANNERS = [
@@ -220,11 +42,7 @@ const BANNERS = [
 const PRIVYR_WEBHOOK =
   "https://www.privyr.com/api/v1/incoming-leads/0vZfjMQw/GH2rwKlg#generic-webhook";
 
-// ─── ImgBB thumbnail helper ──────────────────────────────────────
-// Appends size query param to get smaller thumbnails from imgbb
-function imgThumb(url: string, size = 400): string {
-  return `${url}?w=${size}`;
-}
+
 
 // ─── Utility Functions ────────────────────────────────────────────
 function formatPrice(price: number): string {
@@ -266,9 +84,21 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [view, setView] = useState<"home" | "shop" | "admin">("home");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [productsLoading, setProductsLoading] = useState(true);
   const toastIdRef = useRef(0);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const bannerTimerRef = useRef<any>(undefined);
+
+  // Load products from Firestore
+  useEffect(() => {
+    loadProducts().then((list) => {
+      if (list.length > 0) {
+        setProducts(list);
+      }
+      setProductsLoading(false);
+    });
+  }, []);
 
   // Banner auto-rotation
   useEffect(() => {
@@ -382,13 +212,13 @@ const bannerTimerRef = useRef<any>(undefined);
   );
 
   const cartTotal = cart.reduce((sum, item) => {
-    const product = PRODUCTS.find((p) => p.id === item.productId);
+    const product = products.find((p) => p.id === item.productId);
     return sum + (product?.price || 0) * item.quantity;
   }, 0);
 
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
-  const filteredProducts = PRODUCTS.filter((p) => {
+  const filteredProducts = products.filter((p) => {
     const matchesCategory = category === "all" || p.category === category;
     const matchesSearch =
       searchQuery === "" ||
@@ -408,7 +238,7 @@ const bannerTimerRef = useRef<any>(undefined);
     setIsSubmitting(true);
 
     const orderItems = cart.map((item) => {
-      const product = PRODUCTS.find((p) => p.id === item.productId);
+      const product = products.find((p) => p.id === item.productId);
       return {
         product: product?.name || "",
         price: product?.price || 0,
@@ -537,7 +367,7 @@ const bannerTimerRef = useRef<any>(undefined);
         animate={{ y: 0, opacity: 1 }}
         className="bg-gradient-to-r from-orange-500 to-amber-500 text-white text-center py-2 text-sm font-semibold flex items-center justify-center gap-2"
       >
-        <Phone size={13} /> CALL TO ORDER: 07006000000 &nbsp;|&nbsp; 02018883300
+        <Phone size={13} /> CALL TO ORDER: +234 911 454 6210
       </motion.div>
 
       {/* ─── Header ─── */}
@@ -661,7 +491,7 @@ const bannerTimerRef = useRef<any>(undefined);
         {view === "home" && (
           <motion.div key="home" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
             <HomePage
-              products={PRODUCTS}
+              products={products}
               onOpenProduct={openProduct}
               onShopAll={() => setView("shop")}
               formatPrice={formatPrice}
@@ -704,8 +534,7 @@ const bannerTimerRef = useRef<any>(undefined);
               <div className="p-4 bg-orange-50">
                 <div className="bg-orange-500 text-white rounded-lg p-3 text-center">
                   <p className="font-bold text-sm">CALL TO ORDER</p>
-                  <p className="text-xs mt-1">07006000000</p>
-                  <p className="text-xs">02018883300</p>
+                  <p className="text-xs mt-1">+234 911 454 6210</p>
                 </div>
               </div>
             </div>
@@ -800,7 +629,7 @@ const bannerTimerRef = useRef<any>(undefined);
                     {/* Product Image */}
                     <div className="relative aspect-square bg-gray-50 overflow-hidden">
                       <img
-                        src={imgThumb(product.images[0], 400)}
+                        src={product.images[0]}
                         alt={product.name}
                         loading="lazy"
                         width="400"
@@ -907,7 +736,7 @@ const bannerTimerRef = useRef<any>(undefined);
               <div className="bg-gray-50 p-4">
                 <div className="aspect-square rounded-lg overflow-hidden bg-white mb-3">
                   <img
-                    src={imgThumb(selectedProduct.images[selectedImageIndex], 800)}
+                    src={selectedProduct.images[selectedImageIndex]}
                     alt={selectedProduct.name}
                     width="800"
                     height="800"
@@ -930,7 +759,7 @@ const bannerTimerRef = useRef<any>(undefined);
                       }`}
                     >
                       <img
-                        src={imgThumb(img, 150)}
+                        src={img}
                         alt={`${selectedProduct.name} - view ${i + 1}`}
                         loading="lazy"
                         width="150"
@@ -1086,7 +915,7 @@ const bannerTimerRef = useRef<any>(undefined);
               ) : (
                 <div className="space-y-4">
                   {cart.map((item, index) => {
-                    const product = PRODUCTS.find(
+                    const product = products.find(
                       (p) => p.id === item.productId
                     );
                     if (!product) return null;
@@ -1096,7 +925,7 @@ const bannerTimerRef = useRef<any>(undefined);
                         className="flex gap-3 bg-gray-50 rounded-lg p-3"
                       >
                         <img
-                          src={imgThumb(product.images[0], 160)}
+                          src={product.images[0]}
                           alt={product.name}
                           loading="lazy"
                           width="160"
@@ -1217,7 +1046,7 @@ const bannerTimerRef = useRef<any>(undefined);
                   Order Summary
                 </h4>
                 {cart.map((item, i) => {
-                  const product = PRODUCTS.find(
+                  const product = products.find(
                     (p) => p.id === item.productId
                   );
                   if (!product) return null;
@@ -1413,7 +1242,7 @@ const bannerTimerRef = useRef<any>(undefined);
                 📞 Need help? Call us at:
               </p>
               <p className="text-orange-600 font-bold mt-1">
-                07006000000 / 02018883300
+                +234 911 454 6210
               </p>
             </div>
             <button
@@ -1500,8 +1329,7 @@ const bannerTimerRef = useRef<any>(undefined);
                 Contact Us
               </h4>
               <div className="space-y-2 text-gray-400 text-sm">
-                <p>📞 07006000000</p>
-                <p> 02018883300</p>
+                <p>📞 +234 911 454 6210</p>
                 <p> info@chixatslimfit.com</p>
                 <p>📍 Lagos, Nigeria</p>
               </div>
