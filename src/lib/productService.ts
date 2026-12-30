@@ -1,5 +1,7 @@
 import { collection, getDocs, query, orderBy, doc, getDoc } from "firebase/firestore";
-import { db } from "./firebase";
+import { db, isFirebaseConfigured } from "./firebase";
+import { FALLBACK_PRODUCTS } from "./catalog";
+import { withEnrichedDescription } from "./descriptions";
 import type { Product } from "./types";
 
 const COLLECTION = "slimfit_products";
@@ -14,24 +16,30 @@ export async function loadProducts(): Promise<Product[]> {
     return cachedProducts;
   }
 
+  if (!isFirebaseConfigured) {
+    return FALLBACK_PRODUCTS;
+  }
+
   try {
     const q = query(collection(db, COLLECTION), orderBy("name"));
     const snap = await getDocs(q);
     const list: Product[] = [];
     snap.forEach((d) => {
       const data = d.data() as Omit<Product, "id">;
-      list.push({ id: Number(d.id), ...data });
+      list.push(withEnrichedDescription({ id: Number(d.id), ...data }));
     });
 
     if (list.length > 0) {
       cachedProducts = list;
       cacheTimestamp = now;
+      return list;
     }
 
-    return list;
+    // Firestore reachable but empty — show the default catalog.
+    return cachedProducts || FALLBACK_PRODUCTS.map(withEnrichedDescription);
   } catch (err) {
     console.error("Failed to load products from Firestore:", err);
-    return cachedProducts || [];
+    return cachedProducts || FALLBACK_PRODUCTS.map(withEnrichedDescription);
   }
 }
 
@@ -45,7 +53,10 @@ export async function getProductById(id: number): Promise<Product | null> {
   try {
     const d = await getDoc(doc(db, COLLECTION, String(id)));
     if (d.exists()) {
-      return { id: Number(d.id), ...(d.data() as Omit<Product, "id">) };
+      return withEnrichedDescription({
+        id: Number(d.id),
+        ...(d.data() as Omit<Product, "id">),
+      });
     }
   } catch (err) {
     console.error("Failed to load product:", err);

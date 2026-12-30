@@ -39,6 +39,10 @@ interface Product {
 
 type Page = "dashboard" | "products" | "add-product" | "edit-product";
 
+import { CATEGORY_OPTIONS } from "../../lib/categories";
+import { FALLBACK_PRODUCTS } from "../../lib/catalog";
+
+// Legacy/seed categories kept for backwards compatibility with existing products
 const DEFAULT_CATEGORIES = [
   "Faja",
   "Tummy Control",
@@ -47,6 +51,23 @@ const DEFAULT_CATEGORIES = [
   "Waist Trainer",
   "Body Shaper",
   "Teas",
+  "Nightwear",
+];
+
+const CATEGORY_GROUPS_FOR_SELECT = [
+  ...CATEGORY_OPTIONS,
+  ...(DEFAULT_CATEGORIES.filter(
+    (c) => !CATEGORY_OPTIONS.some((g) => g.options.includes(c))
+  ).length > 0
+    ? [
+        {
+          group: "Other / Legacy",
+          options: DEFAULT_CATEGORIES.filter(
+            (c) => !CATEGORY_OPTIONS.some((g) => g.options.includes(c))
+          ),
+        },
+      ]
+    : []),
 ];
 
 const SIZE_OPTIONS = ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"];
@@ -134,17 +155,7 @@ export default function AdminDashboard() {
         return;
       }
 
-      const hardcoded = [
-        { id: 1, name: "Colombian Faja", price: 60000, sizes: ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"], colors: ["Black", "Skin"], images: ["https://i.ibb.co/FLmpGMSN/Whats-App-Image-2026-05-05-at-6-54-32-AM.jpg", "https://i.ibb.co/mCLcJKVD/Whats-App-Image-2026-05-05-at-6-54-32-AM-2.jpg", "https://i.ibb.co/pjN3xf89/Whats-App-Image-2026-05-05-at-6-54-31-AM-1.jpg", "https://i.ibb.co/67W4P0qm/Whats-App-Image-2026-05-05-at-6-54-32-AM-1.jpg"], category: "Faja", badge: "Best Seller", description: "Premium Colombian shapewear designed for maximum waist control and body sculpturing." },
-        { id: 3, name: "Tummy Control Tight", price: 45000, sizes: ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"], colors: ["Black"], images: ["https://i.ibb.co/99BySG7z/Whats-App-Image-2026-05-05-at-6-55-49-AM.jpg", "https://i.ibb.co/VYkvr28b/Whats-App-Image-2026-05-05-at-6-55-50-AM-1.jpg"], category: "Tummy Control", badge: "Hot Deal", description: "High-waist tummy control tight with targeted abdominal compression." },
-        { id: 4, name: "Tummy Control Tight Shorts", price: 45000, sizes: ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"], colors: ["Black", "Skin"], images: ["https://i.ibb.co/CK09fHZ2/Whats-App-Image-2026-05-05-at-6-57-00-AM-3.jpg", "https://i.ibb.co/JWsbNbS7/Whats-App-Image-2026-05-05-at-6-57-00-AM-2.jpg"], category: "Shorts", badge: "Popular", description: "Tummy control compression shorts with extended thigh coverage." },
-        { id: 5, name: "Tummy Wrap", price: 7000, sizes: [], colors: [], images: ["https://i.ibb.co/myp4QvRM/Whats-App-Image-2026-05-05-at-6-55-50-AM-2.jpg"], category: "Wraps", badge: "", description: "Flexible tummy wrap for targeted compression." },
-        { id: 6, name: "Tummy Compressing Waist Trainer", price: 40000, sizes: [], colors: [], images: ["https://i.ibb.co/JR1xjZmx/Whats-App-Image-2026-05-05-at-6-58-06-AM-1.jpg", "https://i.ibb.co/PG7JXsnC/Whats-App-Image-2026-05-05-at-6-58-06-AM.jpg"], category: "Waist Trainer", badge: "Best Seller", description: "Advanced waist trainer with dual-layer compression." },
-        { id: 7, name: "Seamless Body Shaper Open Back", price: 30000, sizes: ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"], colors: ["Black", "Skin"], images: ["https://i.ibb.co/QjdHVtqN/Whats-App-Image-2026-05-05-at-6-57-00-AM-4.jpg", "https://i.ibb.co/ZHJNhMtX/Whats-App-Image-2026-05-05-at-6-57-00-AM-5.jpg"], category: "Body Shaper", badge: "Popular", description: "Seamless open-back body shaper for invisible sculpting." },
-        { id: 8, name: "Full Combo (4 Different Products)", price: 56000, sizes: [], colors: [], images: ["https://i.ibb.co/8gjKgGTd/Gemini-Generated-Image-rgmwfhrgmwfhrgmw-1.png"], category: "Teas", badge: "Hot Deal", description: "Enhances weight loss, stabilizes metabolism, supports body detoxification, and suppresses appetite." },
-        { id: 9, name: "Seamless Body Shaper Closed Back", price: 30000, sizes: ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"], colors: ["Black"], images: ["https://i.ibb.co/mykXpXHM/Whats-App-Image-2026-05-05-at-6-59-22-AM.jpg", "https://i.ibb.co/8JxhJQnG/Whats-App-Image-2026-05-05-at-6-59-22-AM-1.jpg"], category: "Body Shaper", badge: "", description: "Full-coverage seamless body shaper with integrated compression." },
-        { id: 10, name: "3 Product Combo", price: 46000, sizes: [], colors: [], images: ["https://i.ibb.co/tg5fBP6/Chixatslimfit-2.jpg", "https://i.ibb.co/NcMGLBFZ/Whats-App-Image-2026-05-05-at-6-59-23-AM.jpg"], category: "Teas", badge: "Best Seller", description: "Enhances weight loss, stabilizes metabolism, promotes body detoxification, and suppresses appetite." },
-      ];
+      const hardcoded = FALLBACK_PRODUCTS;
 
       for (const p of hardcoded) {
         await setDoc(doc(db, "slimfit_products", String(p.id)), p);
@@ -605,10 +616,14 @@ export default function AdminDashboard() {
                       className="w-full px-4 py-2.5 bg-gray-800 border border-gray-700 rounded-lg text-white focus:outline-none focus:border-orange-400 text-sm"
                     >
                       <option value="">Select category</option>
-                      {DEFAULT_CATEGORIES.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
+                      {CATEGORY_GROUPS_FOR_SELECT.map((g) => (
+                        <optgroup key={g.group} label={g.group}>
+                          {g.options.map((c) => (
+                            <option key={c} value={c}>
+                              {c}
+                            </option>
+                          ))}
+                        </optgroup>
                       ))}
                     </select>
                   </div>
@@ -812,7 +827,11 @@ export default function AdminDashboard() {
                       className="w-full px-4 py-2.5 bg-gray-800 border border-gray-700 rounded-lg text-white focus:outline-none focus:border-orange-400 text-sm"
                     >
                       <option value="">Select category</option>
-                      {DEFAULT_CATEGORIES.map((c) => (<option key={c} value={c}>{c}</option>))}
+                      {CATEGORY_GROUPS_FOR_SELECT.map((g) => (
+                        <optgroup key={g.group} label={g.group}>
+                          {g.options.map((c) => (<option key={c} value={c}>{c}</option>))}
+                        </optgroup>
+                      ))}
                     </select>
                   </div>
                   <div>

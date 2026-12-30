@@ -1,5 +1,10 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,600&display=swap');
 @import "tailwindcss";
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Playfair+Display:ital,wght@0,700;0,900;1,700&display=swap');
+
+@theme {
+  --font-sans: 'Poppins', sans-serif;
+  --font-display: 'Poppins', sans-serif;
+}
 
 :root {
   --brand-orange: #f97316;
@@ -19,7 +24,7 @@ html {
 }
 
 body {
-  font-family: 'Inter', sans-serif;
+  font-family: 'Poppins', sans-serif;
   background: #fafafa;
   color: #111;
   overflow-x: hidden;
@@ -31,7 +36,7 @@ body {
 ::-webkit-scrollbar-thumb { background: #f97316; border-radius: 3px; }
 
 /* ─── Utilities ─── */
-.font-display { font-family: 'Playfair Display', serif; }
+.font-display { font-family: 'Poppins', sans-serif; }
 
 .scrollbar-hide::-webkit-scrollbar { display: none; }
 .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
@@ -101,6 +106,59 @@ body {
   background-clip: text;
 }
 
+/* ─── Tea-focused hero gradient & text ─── */
+.hero-gradient-tea {
+  background-color: #122509;
+  background-image: linear-gradient(180deg, rgba(18, 37, 9, 0) 55%, rgba(5, 12, 3, 0.6) 100%);
+}
+
+/* Hero decorative tea-leaf lattice pattern */
+.hero-pattern {
+  position: absolute;
+  inset: -12%;
+  width: 124%;
+  height: 124%;
+  opacity: 0.07;
+  animation: hero-pattern-drift 36s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes hero-pattern-drift {
+  from { transform: translate3d(0, 0, 0); }
+  to   { transform: translate3d(-48px, -32px, 0); }
+}
+.hero-pattern-fade {
+  background:
+    radial-gradient(55% 55% at 84% 14%, rgba(163, 230, 53, 0.20) 0%, rgba(163, 230, 53, 0) 70%),
+    radial-gradient(48% 48% at 6% 92%, rgba(250, 204, 21, 0.13) 0%, rgba(250, 204, 21, 0) 72%),
+    radial-gradient(120% 110% at 50% 45%, rgba(18, 37, 9, 0) 40%, rgba(4, 11, 2, 0.62) 100%);
+}
+.hero-grain {
+  opacity: 0.09;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-pattern { animation: none; }
+}
+
+/* ─── Light-section pattern (white background) ─── */
+.bg-pattern-light {
+  background-color: #ffffff;
+  background-image:
+    radial-gradient(60% 55% at 100% 0%, rgba(163, 230, 53, 0.045), transparent 70%),
+    radial-gradient(50% 50% at 0% 100%, rgba(250, 204, 21, 0.035), transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='none' stroke='%2316a34a' stroke-opacity='.045'%3E%3Cpath d='M48 0 96 48 48 96 0 48Z' stroke-width='.8'/%3E%3Cpath d='M48 24 72 48 48 72 24 48Z' stroke='%23ca8a04' stroke-opacity='.035' stroke-width='.6'/%3E%3C/g%3E%3Cg fill='%2316a34a' fill-opacity='.035'%3E%3Cpath d='M48 34c5 4.5 5 9.5 0 14-5-4.5-5-9.5 0-14Z'/%3E%3Cpath d='M48 62c5-4.5 5-9.5 0-14-5 4.5-5 9.5 0 14Z'/%3E%3C/g%3E%3Cg fill='%23ca8a04' fill-opacity='.03'%3E%3Cpath d='M34 48c4.5-5 9.5-5 14 0-4.5 5-9.5 5-14 0Z'/%3E%3Cpath d='M62 48c-4.5-5-9.5-5-14 0 4.5 5 9.5 5 14 0Z'/%3E%3C/g%3E%3Ccircle cx='48' cy='48' r='1.6' fill='%2365a30d' fill-opacity='.08'/%3E%3Cg fill='%23ca8a04' fill-opacity='.10'%3E%3Ccircle cx='0' cy='0' r='1.2'/%3E%3Ccircle cx='96' cy='96' r='1.2'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 100% 100%, 100% 100%, 96px 96px;
+  background-repeat: no-repeat, no-repeat, repeat;
+}
+.gradient-text-tea {
+  background: linear-gradient(135deg, #4ade80, #a3e635, #facc15);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
 /* ─── Card hover glow ─── */
 .card-hover {
   transition: all 0.3s ease;
@@ -112,7 +170,7 @@ body {
 
 /* ─── Stat counter ─── */
 .stat-number {
-  font-family: 'Inter', sans-serif;
+  font-family: 'Poppins', sans-serif;
   font-weight: 900;
   font-size: 3rem;
   background: linear-gradient(135deg, #f97316, #fbbf24);

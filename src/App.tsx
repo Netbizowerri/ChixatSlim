@@ -1,43 +1,60 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import { Routes, Route, Link, Navigate, useLocation, useNavigate, matchPath } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { ShoppingCart, Search, Menu, X, Phone, Star } from "lucide-react";
 import PaystackPop from "@paystack/inline-js";
 import HomePage from "./components/HomePage";
 import AdminPanel from "./components/admin/AdminPanel";
+import ProductPage from "./pages/ProductPage";
+import StickyFooter from "./components/StickyFooter";
+import ChatWidget from "./components/ChatWidget";
 import { loadProducts } from "./lib/productService";
+import { CATEGORY_GROUPS, categoryPath, getCategoryGroupId, getCategoryGroup, resolveCategoryParam } from "./lib/categories";
+import { productPath } from "./lib/slug";
+import { SHIPPING_REGIONS, SHIPPING_GROUPS, getShippingRegion } from "./lib/shipping";
 import type { Product, CartItem, ToastMessage } from "./lib/types";
 
 const CATEGORIES = [
-  { id: "all", name: "All Products", icon: "🛍️" },
-  { id: "Faja", name: "Colombian Faja", icon: "✨" },
-  { id: "Tummy Control", name: "Tummy Control", icon: "🔥" },
-  { id: "Shorts", name: "Shorts", icon: "👗" },
-  { id: "Wraps", name: "Tummy Wraps", icon: "🎀" },
-  { id: "Waist Trainer", name: "Waist Trainers", icon: "🏋️" },
-  { id: "Body Shaper", name: "Body Shapers", icon: "💃" },
-  { id: "Teas", name: "Teas", icon: "🫖" },
+  { id: "all", name: "All Products", icon: "🛍️", tagline: "Everything", subcategories: [] as string[] },
+  ...CATEGORY_GROUPS.map((g) => ({
+    id: g.id as string,
+    name: g.name,
+    icon: g.emoji,
+    tagline: g.tagline,
+    subcategories: g.subcategories,
+  })),
 ];
 
 const BANNERS = [
   {
+    bg: "linear-gradient(135deg, #14532d 0%, #3f6212 50%, #a16207 100%)",
+    title: "Slimming Tea Season 🍵",
+    subtitle: "Detox, burn fat & glow — up to 20% OFF our signature tea combos",
+    cta: "Shop Teas",
+    target: "tea",
+  },
+  {
     bg: "linear-gradient(135deg, #FF6B35 0%, #F7931E 50%, #FFB347 100%)",
     title: "Just Got Paid Deals!",
     subtitle: "Up to 20% OFF on all Colombian Fajas",
-    cta: "Shop Now",
+    cta: "Shop Shapewear",
+    target: "shapewear",
   },
   {
-    bg: "linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)",
-    title: "New Arrivals 🔥",
-    subtitle: "Premium Tummy Control Collection",
-    cta: "Explore",
-  },
-  {
-    bg: "linear-gradient(135deg, #e91e63 0%, #9c27b0 50%, #673ab7 100%)",
-    title: "Flash Sale! ⚡",
-    subtitle: "Buy 2 Fajas Get a Tummy Tight Free",
-    cta: "Grab Deal",
+    bg: "linear-gradient(135deg, #7c3aed 0%, #a855f7 50%, #ec4899 100%)",
+    title: "New: Nightwear Collection 🌙",
+    subtitle: "Flattering sleepwear & loungewear — comfort meets confidence",
+    cta: "Shop Nightwear",
+    target: "nightwear",
   },
 ];
+
+const GROUP_STYLES: Record<string, { gradient: string; ring: string; chip: string }> = {
+  all: { gradient: "linear-gradient(135deg,#f97316,#fbbf24)", ring: "ring-orange-300", chip: "bg-orange-500" },
+  tea: { gradient: "linear-gradient(135deg,#16a34a,#84cc16)", ring: "ring-lime-300", chip: "bg-green-600" },
+  shapewear: { gradient: "linear-gradient(135deg,#f97316,#fb923c)", ring: "ring-orange-300", chip: "bg-orange-500" },
+  nightwear: { gradient: "linear-gradient(135deg,#7c3aed,#ec4899)", ring: "ring-purple-300", chip: "bg-purple-600" },
+};
 
 const PRIVYR_WEBHOOK =
   "https://www.privyr.com/api/v1/incoming-leads/0vZfjMQw/GH2rwKlg#generic-webhook";
@@ -61,13 +78,15 @@ function sendOrderNotification(
 
 // ─── Main App ─────────────────────────────────────────────────────
 export default function App() {
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const shopMatch = matchPath("/shop/:category", location.pathname);
+  const category = resolveCategoryParam(shopMatch?.params.category);
+  const isShop = location.pathname === "/shop" || location.pathname.startsWith("/shop/");
+
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
-  const [selectedSize, setSelectedSize] = useState("");
-  const [selectedColor, setSelectedColor] = useState("");
-  const [category, setCategory] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [bannerIndex, setBannerIndex] = useState(0);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -79,10 +98,12 @@ export default function App() {
     address: "",
     city: "",
     state: "",
+    region: "",
   });
   const [orderPlaced, setOrderPlaced] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<"paystack" | "delivery">("paystack");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [view, setView] = useState<"home" | "shop" | "admin">("home");
+  const [chatOpen, setChatOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
   const [productsLoading, setProductsLoading] = useState(true);
@@ -120,79 +141,134 @@ const bannerTimerRef = useRef<any>(undefined);
 
   // Body scroll lock
   useEffect(() => {
-    if (cartOpen || selectedProduct || checkoutOpen) {
+    if (cartOpen || checkoutOpen) {
       document.body.style.overflow = "hidden";
     } else {
       document.body.style.overflow = "";
     }
-  }, [cartOpen, selectedProduct, checkoutOpen]);
+  }, [cartOpen, checkoutOpen]);
 
-  // Admin login via URL hash
+  // Scroll to top (when there is no hash target) + restore default SEO tags on non-product routes
+  useEffect(() => {
+    if (!location.hash) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    if (!location.pathname.startsWith("/products/")) {
+      const baseTitle =
+        "CHIXAT SLIM FIT — Slimming Teas, Shapewear & Nightwear | Nigeria";
+      const baseDescription =
+        "Shop CHIXAT SLIM FIT slimming teas, Colombian shapewear, waist trainers and nightwear. Fast nationwide & international delivery. Pay online or on delivery.";
+      document.title = baseTitle;
+      document.getElementById("product-json-ld")?.remove();
+      const setAttr = (sel: string, attr: string, val: string) => {
+        let el = document.head.querySelector(sel);
+        if (!el) {
+          el = document.createElement("meta");
+          document.head.appendChild(el);
+        }
+        el.setAttribute(attr, val);
+      };
+      setAttr('meta[name="description"]', "content", baseDescription);
+      setAttr('meta[property="og:title"]', "content", baseTitle);
+      setAttr('meta[property="og:description"]', "content", baseDescription);
+      setAttr('meta[property="og:type"]', "content", "website");
+      setAttr('meta[property="og:url"]', "content", "https://www.chixatslimfit.com/");
+      setAttr('meta[name="twitter:title"]', "content", baseTitle);
+      setAttr('meta[name="twitter:description"]', "content", baseDescription);
+      const canonical = document.head.querySelector('link[rel="canonical"]');
+      if (canonical) canonical.setAttribute("href", "https://www.chixatslimfit.com/");
+    }
+  }, [location.pathname, location.hash]);
+
+  // Scroll to in-page sections (e.g. /#categories) once the page has mounted
+  useEffect(() => {
+    if (!location.hash) return;
+    const id = decodeURIComponent(location.hash.slice(1));
+    let tries = 0;
+    const timer = window.setInterval(() => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+        window.clearInterval(timer);
+      } else if (++tries >= 20) {
+        window.clearInterval(timer);
+      }
+    }, 80);
+    return () => window.clearInterval(timer);
+  }, [location.hash, location.pathname, location.key]);
+
+  // Close the assistant whenever the page changes; also keep it off admin pages
+  const isAdminRoute = location.pathname.startsWith("/admin");
+  useEffect(() => {
+    setChatOpen(false);
+  }, [location.pathname, location.hash]);
+
+  const toggleChat = useCallback(() => setChatOpen((v) => !v), []);
+  const closeChat = useCallback(() => setChatOpen(false), []);
+
+  // Admin login via legacy URL hash (#/adminlogin -> /admin)
   useEffect(() => {
     const checkHash = () => {
       const hash = window.location.hash.toLowerCase();
       if (hash === "#/adminlogin" || hash === "#adminlogin") {
-        setView("admin");
-        window.location.hash = "";
+        navigate("/admin", { replace: true });
+        window.history.replaceState(null, "", "/admin");
       }
     };
     checkHash();
     window.addEventListener("hashchange", checkHash);
     return () => window.removeEventListener("hashchange", checkHash);
-  }, []);
+  }, [navigate]);
 
   const addToast = useCallback((message: string, type: ToastMessage["type"] = "success") => {
     const id = ++toastIdRef.current;
     setToasts((prev) => [...prev, { id, message, type }]);
   }, []);
 
-  const addToCart = useCallback(() => {
-    if (!selectedProduct) return;
+  const addProductToCart = useCallback(
+    (product: Product, selectedSize: string, selectedColor: string) => {
+      const finalSize = product.sizes.length > 0 ? selectedSize : "Standard";
+      const finalColor = product.colors.length > 0 ? selectedColor : "Standard";
 
-    const finalSize = selectedProduct.sizes.length > 0 ? selectedSize : "Standard";
-    const finalColor = selectedProduct.colors.length > 0 ? selectedColor : "Standard";
-
-    if (selectedProduct.sizes.length > 0 && !selectedSize) {
-      addToast("Please select a size", "error");
-      return;
-    }
-    if (selectedProduct.colors.length > 0 && !selectedColor) {
-      addToast("Please select a color", "error");
-      return;
-    }
-
-    setCart((prev) => {
-      const existing = prev.find(
-        (item) =>
-          item.productId === selectedProduct.id &&
-          item.size === finalSize &&
-          item.color === finalColor
-      );
-      if (existing) {
-        return prev.map((item) =>
-          item === existing
-            ? { ...item, quantity: item.quantity + 1 }
-            : item
-        );
+      if (product.sizes.length > 0 && !selectedSize) {
+        addToast("Please select a size", "error");
+        return;
       }
-      return [
-        ...prev,
-        {
-          productId: selectedProduct.id,
-          size: finalSize,
-          color: finalColor,
-          quantity: 1,
-        },
-      ];
-    });
+      if (product.colors.length > 0 && !selectedColor) {
+        addToast("Please select a color", "error");
+        return;
+      }
 
-    addToast(`${selectedProduct.name} added to cart!`, "success");
-    setCartOpen(true);
-    setSelectedProduct(null);
-    setSelectedImageIndex(0);
-    setSelectedSize("");
-    setSelectedColor("");
-  }, [selectedProduct, selectedSize, selectedColor, addToast]);
+      setCart((prev) => {
+        const existing = prev.find(
+          (item) =>
+            item.productId === product.id &&
+            item.size === finalSize &&
+            item.color === finalColor
+        );
+        if (existing) {
+          return prev.map((item) =>
+            item === existing
+              ? { ...item, quantity: item.quantity + 1 }
+              : item
+          );
+        }
+        return [
+          ...prev,
+          {
+            productId: product.id,
+            size: finalSize,
+            color: finalColor,
+            quantity: 1,
+          },
+        ];
+      });
+
+      addToast(`${product.name} added to cart!`, "success");
+      setCartOpen(true);
+    },
+    [addToast]
+  );
 
   const removeFromCart = useCallback((index: number) => {
     setCart((prev) => prev.filter((_, i) => i !== index));
@@ -218,23 +294,55 @@ const bannerTimerRef = useRef<any>(undefined);
 
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
-  const filteredProducts = products.filter((p) => {
-    const matchesCategory = category === "all" || p.category === category;
-    const matchesSearch =
-      searchQuery === "" ||
-      p.name.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesCategory && matchesSearch;
-  });
+  const selectedShipping = getShippingRegion(orderForm.region);
+  const shippingFee = selectedShipping?.fee ?? 0;
+  const orderTotal = cartTotal + shippingFee;
 
-  const openProduct = (product: Product) => {
-    setSelectedProduct(product);
-    setSelectedImageIndex(0);
-    setSelectedSize("");
-    setSelectedColor("");
+  const filteredProducts = products
+    .filter((p) => {
+      const matchesCategory =
+        category === "all" ||
+        p.category === category ||
+        getCategoryGroupId(p.category) === category;
+      const matchesSearch =
+        searchQuery === "" ||
+        p.name.toLowerCase().includes(searchQuery.toLowerCase());
+      return matchesCategory && matchesSearch;
+    })
+    .sort((a, b) => {
+      // Teas are our hero category — always surface them first in "All Products".
+      if (category === "all") {
+        const rank = (c: string) => (getCategoryGroupId(c) === "tea" ? 0 : 1);
+        return rank(a.category) - rank(b.category);
+      }
+      return 0;
+    });
+
+  const activeGroupMeta = (() => {
+    if (category === "all") {
+      return { id: "all", name: "All Products", tagline: "Our full collection", icon: "🛍️" };
+    }
+    const g = CATEGORY_GROUPS.find((x) => x.id === category);
+    if (g) return { id: g.id, name: g.name, tagline: g.tagline, icon: g.emoji };
+    return { id: "sub", name: category, tagline: getCategoryGroup(category).name, icon: "✨" };
+  })();
+
+  const countForGroup = (groupId: string) => {
+    if (groupId === "all") return products.length;
+    return products.filter((p) => getCategoryGroupId(p.category) === groupId).length;
   };
 
   const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    const shipping = getShippingRegion(orderForm.region);
+    if (!shipping) {
+      addToast("Please select your delivery region to calculate shipping.", "error");
+      return;
+    }
+
+    const deliveryFee = shipping.fee;
+    const payableTotal = cartTotal + deliveryFee;
     setIsSubmitting(true);
 
     const orderItems = cart.map((item) => {
@@ -251,6 +359,50 @@ const bannerTimerRef = useRef<any>(undefined);
 
     const customerEmail =
       orderForm.email || `${orderForm.phone}@order.chixatslimfit.com`;
+
+    // ─── Pay on Delivery: place order now, collect cash on arrival ───
+    if (paymentMethod === "delivery") {
+      const deliveryPayload = {
+        type: "new_order",
+        store: "CHIXAT SLIM FIT",
+        payment: {
+          method: "Pay on Delivery",
+          reference: `COD-${Date.now()}`,
+          amount: payableTotal,
+          status: "pending - pay on delivery",
+        },
+        customer: {
+          name: orderForm.name,
+          phone: orderForm.phone,
+          email: customerEmail,
+          address: orderForm.address,
+          city: orderForm.city,
+          state: orderForm.state,
+          region: shipping.label,
+        },
+        items: orderItems,
+        subtotal: cartTotal,
+        shipping: {
+          region: shipping.label,
+          fee: deliveryFee,
+        },
+        total: payableTotal,
+        timestamp: new Date().toISOString(),
+      };
+
+      try {
+        await sendOrderNotification(deliveryPayload);
+      } catch {
+        // order still placed even if webhook fails
+      }
+
+      setOrderPlaced(true);
+      setCart([]);
+      addToast("Order placed! Pay on delivery. 🎉", "success");
+      setIsSubmitting(false);
+      return;
+    }
+
     const paystackKey = import.meta.env.VITE_PAYSTACK_PUBLIC_KEY;
 
     if (!paystackKey || paystackKey === "" || paystackKey.startsWith("pk_test_xxxx")) {
@@ -266,7 +418,7 @@ const bannerTimerRef = useRef<any>(undefined);
       .toString(36)
       .substring(2, 8)
       .toUpperCase()}`;
-    const amountInKobo = cartTotal * 100;
+    const amountInKobo = payableTotal * 100;
 
     const paystackInstance = new PaystackPop();
 
@@ -293,6 +445,11 @@ const bannerTimerRef = useRef<any>(undefined);
               .map((i) => `${i.product} x${i.quantity}`)
               .join(", "),
           },
+          {
+            display_name: "Delivery Region",
+            variable_name: "delivery_region",
+            value: `${shipping.label} — ${formatPrice(deliveryFee)}`,
+          },
         ],
       },
       onSuccess: async (transaction) => {
@@ -302,7 +459,7 @@ const bannerTimerRef = useRef<any>(undefined);
           payment: {
             method: "Paystack",
             reference: transaction.reference,
-            amount: cartTotal,
+            amount: payableTotal,
             status: "paid",
           },
           customer: {
@@ -312,9 +469,15 @@ const bannerTimerRef = useRef<any>(undefined);
             address: orderForm.address,
             city: orderForm.city,
             state: orderForm.state,
+            region: shipping.label,
           },
           items: orderItems,
-          total: cartTotal,
+          subtotal: cartTotal,
+          shipping: {
+            region: shipping.label,
+            fee: deliveryFee,
+          },
+          total: payableTotal,
           timestamp: new Date().toISOString(),
         };
 
@@ -384,13 +547,13 @@ const bannerTimerRef = useRef<any>(undefined);
 
             {/* Logo */}
             <div className="flex-shrink-0">
-              <button onClick={() => setView("home")} className="text-left">
-                <h1 className="text-xl md:text-2xl font-extrabold tracking-tight">
+              <Link to="/" aria-label="Chixat Slim Fit — Home" className="block text-left">
+                <span className="text-xl md:text-2xl font-extrabold tracking-tight">
                   <span className="text-orange-500">CHIXAT</span>
                   <span className="text-gray-800"> SLIM FIT</span>
                   <Star size={14} className="inline text-orange-400 ml-1 fill-orange-400" />
-                </h1>
-              </button>
+                </span>
+              </Link>
             </div>
 
             {/* Search Bar */}
@@ -401,9 +564,15 @@ const bannerTimerRef = useRef<any>(undefined);
                   placeholder="Search products, brands and categories"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") navigate("/shop");
+                  }}
                   className="flex-1 px-4 py-2.5 border border-gray-300 rounded-l-lg focus:outline-none focus:border-orange-400 focus:ring-1 focus:ring-orange-400 text-sm"
                 />
-                <button className="bg-orange-500 text-white px-6 py-2.5 rounded-r-lg hover:bg-orange-600 transition font-semibold text-sm">
+                <button
+                  onClick={() => navigate("/shop")}
+                  className="bg-orange-500 text-white px-6 py-2.5 rounded-r-lg hover:bg-orange-600 transition font-semibold text-sm"
+                >
                   Search
                 </button>
               </div>
@@ -416,13 +585,40 @@ const bannerTimerRef = useRef<any>(undefined);
               </svg>
             </button>
 
-            {/* Shop Nav link */}
-            <button
-              onClick={() => setView("shop")}
-              className="hidden md:flex items-center gap-1.5 text-gray-700 hover:text-orange-500 transition text-sm font-semibold"
+            {/* Category nav links — clear top-level categories */}
+            <nav className="hidden lg:flex items-center gap-1 xl:gap-2">
+              {CATEGORY_GROUPS.map((g) => (
+                <Link
+                  key={g.id}
+                  to={categoryPath(g.id)}
+                  className={`px-3 py-2 rounded-full text-sm font-bold transition whitespace-nowrap ${
+                    isShop && category === g.id
+                      ? g.id === "tea"
+                        ? "bg-green-600 text-white"
+                        : g.id === "nightwear"
+                          ? "bg-purple-600 text-white"
+                          : "bg-orange-500 text-white"
+                      : g.id === "tea"
+                        ? "text-green-700 hover:bg-green-50"
+                        : g.id === "nightwear"
+                          ? "text-purple-700 hover:bg-purple-50"
+                          : "text-orange-600 hover:bg-orange-50"
+                  }`}
+                >
+                  <span className="mr-1">{g.emoji}</span>
+                  {g.shortName}
+                </Link>
+              ))}
+            </nav>
+
+            {/* Shop All link */}
+            <Link
+              to="/shop"
+              onClick={() => setSearchQuery("")}
+              className="hidden md:flex items-center gap-1.5 text-gray-700 hover:text-orange-500 transition text-sm font-semibold whitespace-nowrap"
             >
               <Search size={16} /> Shop All
-            </button>
+            </Link>
 
             {/* Cart */}
             <motion.button
@@ -451,9 +647,15 @@ const bannerTimerRef = useRef<any>(undefined);
                 placeholder="Search products..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") navigate("/shop");
+                }}
                 className="flex-1 px-4 py-2 border border-gray-300 rounded-l-lg focus:outline-none focus:border-orange-400 text-sm"
               />
-              <button className="bg-orange-500 text-white px-4 py-2 rounded-r-lg">
+              <button
+                onClick={() => navigate("/shop")}
+                className="bg-orange-500 text-white px-4 py-2 rounded-r-lg"
+              >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                 </svg>
@@ -464,73 +666,144 @@ const bannerTimerRef = useRef<any>(undefined);
 
         {/* Mobile Menu */}
         {mobileMenuOpen && (
-          <div className="lg:hidden bg-white border-t border-gray-200">
-            {CATEGORIES.map((cat) => (
-              <button
-                key={cat.id}
-                onClick={() => {
-                  setCategory(cat.id);
-                  setMobileMenuOpen(false);
-                }}
-                className={`w-full text-left px-6 py-3 text-sm flex items-center gap-3 hover:bg-orange-50 transition ${
-                  category === cat.id
-                    ? "bg-orange-50 text-orange-600 font-semibold"
-                    : "text-gray-700"
-                }`}
-              >
-                <span>{cat.icon}</span>
-                {cat.name}
-              </button>
+          <div className="lg:hidden bg-white border-t border-gray-200 max-h-[70vh] overflow-y-auto">
+            <p className="px-6 pt-3 pb-1 text-[11px] font-bold uppercase tracking-widest text-gray-400">
+              Shop by Category
+            </p>
+            <Link
+              to="/shop"
+              onClick={() => { setSearchQuery(""); setMobileMenuOpen(false); }}
+              className={`w-full text-left px-6 py-3 text-sm flex items-center gap-3 hover:bg-orange-50 transition ${
+                isShop && category === "all" ? "bg-orange-50 text-orange-600 font-semibold" : "text-gray-700"
+              }`}
+            >
+              <span>🛍️</span> All Products
+              <span className="ml-auto text-xs text-gray-400">{countForGroup("all")}</span>
+            </Link>
+            {CATEGORY_GROUPS.map((g) => (
+              <div key={g.id} className="border-t border-gray-50">
+                <Link
+                  to={categoryPath(g.id)}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`w-full text-left px-6 py-3.5 flex items-center gap-3 transition ${
+                    isShop && category === g.id
+                      ? g.id === "tea"
+                        ? "bg-green-50 text-green-700 font-bold"
+                        : g.id === "nightwear"
+                          ? "bg-purple-50 text-purple-700 font-bold"
+                          : "bg-orange-50 text-orange-600 font-bold"
+                      : "text-gray-800 font-semibold"
+                  }`}
+                >
+                  <span className="text-lg">{g.emoji}</span>
+                  <span className="text-sm">{g.name}</span>
+                  <span className="ml-auto text-xs text-gray-400">
+                    {countForGroup(g.id)}
+                  </span>
+                </Link>
+                <div className="px-6 pb-2 flex flex-wrap gap-1.5">
+                  {g.subcategories.map((sub) => (
+                    <Link
+                      key={sub}
+                      to={categoryPath(sub)}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={`text-xs px-2.5 py-1 rounded-full border transition ${
+                        category === sub
+                          ? "bg-gray-900 text-white border-gray-900"
+                          : "bg-white text-gray-600 border-gray-200"
+                      }`}
+                    >
+                      {sub}
+                    </Link>
+                  ))}
+                </div>
+              </div>
             ))}
           </div>
         )}
       </header>
 
-      {/* ─── HOME PAGE VIEW ─── */}
+      {/* ─── ROUTED PAGES ─── */}
       <AnimatePresence mode="wait">
-        {view === "home" && (
-          <motion.div key="home" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
-            <HomePage
-              products={products}
-              onOpenProduct={openProduct}
-              onShopAll={() => setView("shop")}
-              formatPrice={formatPrice}
-            />
-          </motion.div>
-        )}
+        <Routes location={location}>
+          <Route
+            path="/"
+            element={
+              <motion.div key="home" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
+                <HomePage products={products} formatPrice={formatPrice} />
+              </motion.div>
+            }
+          />
 
-        {view === "shop" && (
-          <motion.div key="shop" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }}>
+          <Route
+            path="/shop/*"
+            element={
+              <motion.div key="shop" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }} className="bg-pattern-light">
             {/* ─── SHOP Header ─── */}
-            <div className="bg-gradient-to-r from-orange-500 to-amber-400 py-10 text-white text-center">
-              <h2 className="text-3xl md:text-4xl font-black font-display">Our Full Collection</h2>
-              <p className="mt-2 text-orange-100 text-sm">Premium shapewear for every body — sculpt, support, and shine.</p>
+            <div className="bg-gradient-to-r from-green-700 via-lime-700 to-green-600 py-10 text-white text-center">
+              <p className="text-lime-200 text-xs font-bold uppercase tracking-widest mb-1">ChixatSlim Store</p>
+              <h2 className="text-3xl md:text-4xl font-black font-display">Slimming Teas, Shapewear & Nightwear</h2>
+              <p className="mt-2 text-lime-50 text-sm">Three clear collections — teas are our hero. Pick a category below to begin.</p>
             </div>
 
             <div className="max-w-7xl mx-auto px-4 py-6">
               <div className="flex gap-4">
           {/* ─── Desktop Sidebar ─── */}
-          <aside className="hidden lg:block w-56 flex-shrink-0">
-            <div className="bg-white rounded-lg shadow-sm overflow-hidden">
+          <aside className="hidden lg:block w-60 flex-shrink-0">
+            <div className="bg-white rounded-lg shadow-sm overflow-hidden sticky top-24">
               <div className="p-4 bg-gray-50 border-b border-gray-100">
                 <h3 className="font-semibold text-gray-800 text-sm">
-                  Categories
+                  Shop by Category
                 </h3>
               </div>
-              {CATEGORIES.map((cat) => (
-                <button
-                  key={cat.id}
-                  onClick={() => setCategory(cat.id)}
-                  className={`w-full text-left px-4 py-3 text-sm flex items-center gap-3 hover:bg-orange-50 transition border-b border-gray-50 last:border-b-0 ${
-                    category === cat.id
-                      ? "bg-orange-50 text-orange-600 font-semibold border-l-4 border-l-orange-500"
-                      : "text-gray-700"
-                  }`}
-                >
-                  <span className="text-base">{cat.icon}</span>
-                  {cat.name}
-                </button>
-              ))}
+              <Link
+                to="/shop"
+                onClick={() => setSearchQuery("")}
+                className={`w-full text-left px-4 py-3 text-sm flex items-center gap-3 hover:bg-orange-50 transition border-b border-gray-50 ${
+                  category === "all"
+                    ? "bg-orange-50 text-orange-600 font-semibold border-l-4 border-l-orange-500"
+                    : "text-gray-700"
+                }`}
+              >
+                <span className="text-base">🛍️</span>
+                <span className="flex-1">All Products</span>
+                <span className="text-[11px] text-gray-400">{countForGroup("all")}</span>
+              </Link>
+              {CATEGORY_GROUPS.map((g) => {
+                const active = category === g.id || g.subcategories.includes(category);
+                return (
+                  <div key={g.id} className="border-b border-gray-100 last:border-b-0">
+                    <Link
+                      to={categoryPath(g.id)}
+                      className={`w-full text-left px-4 py-3 text-sm flex items-center gap-3 transition ${
+                        active ? "font-bold text-gray-900 bg-gray-50" : "text-gray-700 hover:bg-orange-50"
+                      }`}
+                      style={active ? { borderLeft: `4px solid ${g.id === "tea" ? "#16a34a" : g.id === "nightwear" ? "#7c3aed" : "#f97316"}` } : undefined}
+                    >
+                      <span className="text-base">{g.emoji}</span>
+                      <span className="flex-1">{g.name}</span>
+                      <span className="text-[11px] text-gray-400">{countForGroup(g.id)}</span>
+                    </Link>
+                    {active && g.subcategories.length > 0 && (
+                      <div className="bg-gray-50/60 px-4 pb-3 pt-1 flex flex-wrap gap-1.5">
+                        {g.subcategories.map((sub) => (
+                          <Link
+                            key={sub}
+                            to={categoryPath(sub)}
+                            className={`text-[11px] px-2 py-1 rounded-full border transition ${
+                              category === sub
+                                ? "bg-gray-900 text-white border-gray-900"
+                                : "bg-white text-gray-600 border-gray-200 hover:border-gray-400"
+                            }`}
+                          >
+                            {sub}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
               <div className="p-4 bg-orange-50">
                 <div className="bg-orange-500 text-white rounded-lg p-3 text-center">
                   <p className="font-bold text-sm">CALL TO ORDER</p>
@@ -542,6 +815,40 @@ const bannerTimerRef = useRef<any>(undefined);
 
           {/* ─── Main Area ─── */}
           <main className="flex-1 min-w-0">
+            {/* Big, unmistakable category cards */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
+              <Link
+                to="/shop"
+                onClick={() => setSearchQuery("")}
+                className={`rounded-xl p-4 text-left text-white shadow-md transition-all relative overflow-hidden ${
+                  category === "all" ? "ring-4 ring-orange-300 -translate-y-0.5" : "hover:-translate-y-0.5 opacity-95"
+                }`}
+                style={{ background: GROUP_STYLES.all.gradient }}
+              >
+                <span className="text-2xl">🛍️</span>
+                <p className="font-black text-base md:text-lg mt-1">All Products</p>
+                <p className="text-xs opacity-90">{countForGroup("all")} items</p>
+              </Link>
+              {CATEGORY_GROUPS.map((g) => {
+                const active = category === g.id;
+                const style = GROUP_STYLES[g.id];
+                return (
+                  <Link
+                    key={g.id}
+                    to={categoryPath(g.id)}
+                    className={`rounded-xl p-4 text-left text-white shadow-md transition-all relative overflow-hidden ${
+                      active ? `ring-4 ${style.ring} -translate-y-0.5` : "hover:-translate-y-0.5 opacity-95"
+                    }`}
+                    style={{ background: style.gradient }}
+                  >
+                    <span className="text-2xl">{g.emoji}</span>
+                    <p className="font-black text-base md:text-lg mt-1">{g.name}</p>
+                    <p className="text-xs opacity-90">{countForGroup(g.id)} items · {g.tagline}</p>
+                  </Link>
+                );
+              })}
+            </div>
+
             {/* Hero Banner */}
             <div
               className="rounded-lg overflow-hidden mb-4 relative"
@@ -554,12 +861,12 @@ const bannerTimerRef = useRef<any>(undefined);
                 <p className="text-base md:text-lg opacity-90 mb-4">
                   {BANNERS[bannerIndex].subtitle}
                 </p>
-                <button
-                  onClick={() => setCategory("Faja")}
-                  className="bg-white text-orange-500 px-6 py-2.5 rounded-full font-bold text-sm hover:bg-gray-100 transition"
+                <Link
+                  to={categoryPath(BANNERS[bannerIndex].target)}
+                  className="bg-white text-gray-900 px-6 py-2.5 rounded-full font-bold text-sm hover:bg-gray-100 transition inline-block"
                 >
                   {BANNERS[bannerIndex].cta} →
-                </button>
+                </Link>
               </div>
               {/* Dots */}
               <div className="absolute bottom-4 right-4 flex gap-2">
@@ -578,26 +885,53 @@ const bannerTimerRef = useRef<any>(undefined);
             {/* Category Pills (Mobile) */}
             <div className="flex gap-2 overflow-x-auto pb-3 lg:hidden scrollbar-hide">
               {CATEGORIES.map((cat) => (
-                <button
+                <Link
                   key={cat.id}
-                  onClick={() => setCategory(cat.id)}
+                  to={cat.id === "all" ? "/shop" : categoryPath(cat.id)}
+                  onClick={() => setSearchQuery("")}
                   className={`flex-shrink-0 px-4 py-2 rounded-full text-sm font-medium transition ${
                     category === cat.id
-                      ? "bg-orange-500 text-white"
+                      ? cat.id === "tea"
+                        ? "bg-green-600 text-white"
+                        : cat.id === "nightwear"
+                          ? "bg-purple-600 text-white"
+                          : "bg-orange-500 text-white"
                       : "bg-white text-gray-700 shadow-sm"
                   }`}
                 >
                   {cat.icon} {cat.name}
-                </button>
+                </Link>
               ))}
             </div>
+
+            {/* Active subcategory chips for groups */}
+            {(() => {
+              const g = CATEGORY_GROUPS.find((x) => x.id === category);
+              if (!g) return null;
+              return (
+                <div className="flex flex-wrap gap-2 mb-4">
+                  {g.subcategories.map((sub) => (
+                    <Link
+                      key={sub}
+                      to={categoryPath(category === sub ? g.id : sub)}
+                      className={`text-xs px-3 py-1.5 rounded-full border font-medium transition ${
+                        category === sub
+                          ? "bg-gray-900 text-white border-gray-900"
+                          : "bg-white text-gray-600 border-gray-200 hover:border-gray-400"
+                      }`}
+                    >
+                      {sub}
+                    </Link>
+                  ))}
+                </div>
+              );
+            })()}
 
             {/* Products Grid */}
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-lg font-bold text-gray-800">
-                {category === "all"
-                  ? "All Products"
-                  : CATEGORIES.find((c) => c.id === category)?.name || "Products"}
+                {activeGroupMeta.name}
+                <span className="ml-2 text-xs font-medium text-gray-400">{activeGroupMeta.tagline}</span>
               </h3>
               <span className="text-sm text-gray-500">
                 {filteredProducts.length} items
@@ -608,23 +942,21 @@ const bannerTimerRef = useRef<any>(undefined);
               <div className="bg-white rounded-lg p-12 text-center shadow-sm">
                 <div className="text-5xl mb-4"></div>
                 <p className="text-gray-500 text-lg">No products found</p>
-                <button
-                  onClick={() => {
-                    setCategory("all");
-                    setSearchQuery("");
-                  }}
-                  className="mt-3 text-orange-500 font-medium hover:underline text-sm"
+                <Link
+                  to="/shop"
+                  onClick={() => setSearchQuery("")}
+                  className="mt-3 inline-block text-orange-500 font-medium hover:underline text-sm"
                 >
                   Clear filters
-                </button>
+                </Link>
               </div>
             ) : (
               <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-4">
                 {filteredProducts.map((product) => (
-                  <div
+                  <Link
                     key={product.id}
-                    className="bg-white rounded-lg shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden cursor-pointer group"
-                    onClick={() => openProduct(product)}
+                    to={productPath(product)}
+                    className="block bg-white rounded-lg shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden cursor-pointer group"
                   >
                     {/* Product Image */}
                     <div className="relative aspect-square bg-gray-50 overflow-hidden">
@@ -645,10 +977,19 @@ const bannerTimerRef = useRef<any>(undefined);
                           {product.badge}
                         </span>
                       )}
-                      {/* Quick add on hover */}
+                      {(() => {
+                        const gid = getCategoryGroupId(product.category);
+                        const grp = CATEGORY_GROUPS.find((x) => x.id === gid)!;
+                        return (
+                          <span className={`absolute bottom-2 left-2 text-[10px] font-bold text-white px-2 py-0.5 rounded-full ${GROUP_STYLES[gid].chip}`}>
+                            {grp.emoji} {grp.shortName}
+                          </span>
+                        );
+                      })()}
+                      {/* Hover overlay */}
                       <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all duration-300 flex items-end justify-center pb-3 opacity-0 group-hover:opacity-100">
                         <span className="bg-orange-500 text-white text-xs font-bold px-4 py-2 rounded-full">
-                          Quick View
+                          View Product
                         </span>
                       </div>
                     </div>
@@ -677,7 +1018,7 @@ const bannerTimerRef = useRef<any>(undefined);
                         )}
                       </div>
                     </div>
-                  </div>
+                  </Link>
                 ))}
               </div>
             )}
@@ -685,7 +1026,7 @@ const bannerTimerRef = useRef<any>(undefined);
             {/* Promo Banners */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6">
               {[
-                { icon: "🚚", title: "Free Delivery", desc: "On orders over ₦100k" },
+                { icon: "🚚", title: "Fast Delivery", desc: "Nationwide & international shipping" },
                 { icon: "", title: "Easy Returns", desc: "7-day return policy" },
                 { icon: "💯", title: "Authentic Products", desc: "100% genuine items" },
                 { icon: "📞", title: "24/7 Support", desc: "Call us anytime" },
@@ -705,177 +1046,27 @@ const bannerTimerRef = useRef<any>(undefined);
           </main>
               </div>
             </div>
-          </motion.div>
-        )}
+              </motion.div>
+            }
+          />
+
+          <Route
+            path="/products/:slug"
+            element={
+              <ProductPage
+                products={products}
+                loading={productsLoading}
+                formatPrice={formatPrice}
+                onAddToCart={addProductToCart}
+              />
+            }
+          />
+
+          <Route path="/admin" element={<AdminPanel />} />
+
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
       </AnimatePresence>
-
-      {view === "admin" && <AdminPanel />}
-
-      {/* ─── Product Detail Modal ─── */}
-      {selectedProduct && (
-        <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4"
-          onClick={() => setSelectedProduct(null)}
-        >
-          <div
-            className="bg-white rounded-xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Close button */}
-            <button
-              onClick={() => setSelectedProduct(null)}
-              className="absolute top-4 right-4 z-10 bg-gray-100 hover:bg-gray-200 rounded-full p-2 transition"
-            >
-              <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-
-            <div className="grid md:grid-cols-2 gap-0">
-              {/* Image Gallery */}
-              <div className="bg-gray-50 p-4">
-                <div className="aspect-square rounded-lg overflow-hidden bg-white mb-3">
-                  <img
-                    src={selectedProduct.images[selectedImageIndex]}
-                    alt={selectedProduct.name}
-                    width="800"
-                    height="800"
-                    className="w-full h-full object-contain"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src =
-                        "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0 400 400'%3E%3Crect fill='%23f0f0f0' width='400' height='400'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23999' font-size='18'%3EImage%3C/text%3E%3C/svg%3E";
-                    }}
-                  />
-                </div>
-                <div className="flex gap-2 overflow-x-auto">
-                  {selectedProduct.images.map((img, i) => (
-                    <button
-                      key={i}
-                      onClick={() => setSelectedImageIndex(i)}
-                      className={`w-16 h-16 rounded-lg overflow-hidden border-2 flex-shrink-0 transition ${
-                        i === selectedImageIndex
-                          ? "border-orange-500"
-                          : "border-gray-200"
-                      }`}
-                    >
-                      <img
-                        src={img}
-                        alt={`${selectedProduct.name} - view ${i + 1}`}
-                        loading="lazy"
-                        width="150"
-                        height="150"
-                        className="w-full h-full object-cover"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src =
-                            "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Crect fill='%23f0f0f0' width='100' height='100'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23ccc' font-size='10'%3EImg%3C/text%3E%3C/svg%3E";
-                        }}
-                      />
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Product Details */}
-              <div className="p-6">
-                {selectedProduct.badge && (
-                  <span className="inline-block bg-orange-100 text-orange-600 text-xs font-bold px-3 py-1 rounded-full mb-3">
-                    {selectedProduct.badge}
-                  </span>
-                )}
-
-                <h2 className="text-xl font-bold text-gray-800 mb-2">
-                  {selectedProduct.name}
-                </h2>
-
-                <p className="text-gray-500 text-sm mb-4 leading-relaxed">
-                  {selectedProduct.description}
-                </p>
-
-                <div className="text-3xl font-extrabold text-orange-600 mb-6">
-                  {formatPrice(selectedProduct.price)}
-                </div>
-
-                {/* Size Selector */}
-                {selectedProduct.sizes.length > 0 ? (
-                  <div className="mb-4">
-                    <p className="text-sm font-semibold text-gray-700 mb-2">
-                      Size: <span className="text-orange-500">{selectedSize || "Select"}</span>
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {selectedProduct.sizes.map((size) => (
-                        <button
-                          key={size}
-                          onClick={() => setSelectedSize(size)}
-                          className={`px-3 py-1.5 text-sm font-medium rounded-lg border-2 transition ${
-                            selectedSize === size
-                              ? "border-orange-500 bg-orange-50 text-orange-600"
-                              : "border-gray-200 text-gray-600 hover:border-gray-300"
-                          }`}
-                        >
-                          {size}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                ) : (
-                  <div className="mb-4 rounded-lg bg-gray-50 px-4 py-3 text-sm text-gray-600">
-                    Ready to order — no size selection required.
-                  </div>
-                )}
-
-                {/* Color Selector */}
-                {selectedProduct.colors.length > 0 && (
-                  <div className="mb-6">
-                    <p className="text-sm font-semibold text-gray-700 mb-2">
-                      Color:{" "}
-                      <span className="text-orange-500">
-                        {selectedColor || "Select"}
-                      </span>
-                    </p>
-                    <div className="flex gap-3">
-                      {selectedProduct.colors.map((color) => {
-                        const colorMap: Record<string, string> = {
-                          Black: "bg-black",
-                          Skin: "bg-amber-200",
-                        };
-                        return (
-                          <button
-                            key={color}
-                            onClick={() => setSelectedColor(color)}
-                            className={`w-10 h-10 rounded-full border-2 transition flex items-center justify-center ${
-                              selectedColor === color
-                                ? "border-orange-500 ring-2 ring-orange-300"
-                                : "border-gray-300"
-                            } ${colorMap[color] || "bg-gray-200"}`}
-                            title={color}
-                          >
-                            {selectedColor === color && (
-                              <svg className="w-4 h-4 text-white drop-shadow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                              </svg>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {/* Add to Cart Button */}
-                <button
-                  onClick={addToCart}
-                  className="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-3.5 rounded-lg transition text-base flex items-center justify-center gap-2"
-                >
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 100 4 2 2 0 000-4z" />
-                  </svg>
-                  ADD TO CART
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* ─── Cart Drawer ─── */}
       {cartOpen && (
@@ -991,11 +1182,14 @@ const bannerTimerRef = useRef<any>(undefined);
             {cart.length > 0 && (
               <div className="border-t border-gray-200 p-4 space-y-3">
                 <div className="flex justify-between text-lg font-bold text-gray-800">
-                  <span>Total:</span>
+                  <span>Subtotal:</span>
                   <span className="text-orange-600">
                     {formatPrice(cartTotal)}
                   </span>
                 </div>
+                <p className="text-xs text-gray-400 text-right -mt-2">
+                  Shipping is calculated at checkout
+                </p>
                 <button
                   onClick={() => {
                     setCartOpen(false);
@@ -1075,10 +1269,22 @@ const bannerTimerRef = useRef<any>(undefined);
                     </div>
                   );
                 })}
-                <div className="flex justify-between text-base font-bold pt-3 mt-2 border-t border-gray-200">
+                <div className="flex justify-between text-sm pt-3 mt-2 border-t border-gray-200 text-gray-600">
+                  <span>Subtotal</span>
+                  <span className="font-semibold">{formatPrice(cartTotal)}</span>
+                </div>
+                <div className="flex justify-between text-sm pt-1 text-gray-600">
+                  <span>
+                    Shipping{selectedShipping ? ` (${selectedShipping.label})` : ""}
+                  </span>
+                  <span className="font-semibold">
+                    {selectedShipping ? formatPrice(shippingFee) : "—"}
+                  </span>
+                </div>
+                <div className="flex justify-between text-base font-bold pt-2 mt-1 border-t border-gray-200">
                   <span>Total</span>
                   <span className="text-orange-600">
-                    {formatPrice(cartTotal)}
+                    {formatPrice(orderTotal)}
                   </span>
                 </div>
               </div>
@@ -1195,10 +1401,97 @@ const bannerTimerRef = useRef<any>(undefined);
                   </div>
                 </div>
 
+                {/* Delivery / shipping region */}
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-1">
+                    Delivery Region *
+                  </label>
+                  <select
+                    required
+                    value={orderForm.region}
+                    onChange={(e) =>
+                      setOrderForm((f) => ({
+                        ...f,
+                        region: e.target.value,
+                      }))
+                    }
+                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:border-orange-400 focus:ring-1 focus:ring-orange-400 text-sm bg-white"
+                  >
+                    <option value="">Select your delivery region</option>
+                    {SHIPPING_GROUPS.map((group) => (
+                      <optgroup key={group} label={group}>
+                        {SHIPPING_REGIONS.filter((r) => r.group === group).map((r) => (
+                          <option key={r.id} value={r.id}>
+                            {r.label} — {formatPrice(r.fee)}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                  <p className="text-xs text-gray-500 mt-1.5">
+                    {selectedShipping
+                      ? `Shipping to ${selectedShipping.label}: ${formatPrice(shippingFee)}`
+                      : "Choose where you want your order delivered to see the shipping fee."}
+                  </p>
+                </div>
+
+                {/* Payment method */}
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">
+                    Payment Method *
+                  </label>
+                  <div className="grid grid-cols-1 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setPaymentMethod("paystack")}
+                      className={`w-full text-left rounded-xl border-2 p-3.5 transition flex items-center gap-3 ${
+                        paymentMethod === "paystack"
+                          ? "border-green-500 bg-green-50"
+                          : "border-gray-200 bg-white hover:border-gray-300"
+                      }`}
+                    >
+                      <span className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${
+                        paymentMethod === "paystack" ? "border-green-600" : "border-gray-300"
+                      }`}>
+                        {paymentMethod === "paystack" && <span className="w-2.5 h-2.5 rounded-full bg-green-600" />}
+                      </span>
+                      <span className="flex-1">
+                        <span className="block text-sm font-bold text-gray-800">Pay Online with Paystack</span>
+                        <span className="block text-xs text-gray-500">Card, Bank Transfer, USSD & more — instant confirmation</span>
+                      </span>
+                      <span className="text-lg">💳</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPaymentMethod("delivery")}
+                      className={`w-full text-left rounded-xl border-2 p-3.5 transition flex items-center gap-3 ${
+                        paymentMethod === "delivery"
+                          ? "border-orange-500 bg-orange-50"
+                          : "border-gray-200 bg-white hover:border-gray-300"
+                      }`}
+                    >
+                      <span className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${
+                        paymentMethod === "delivery" ? "border-orange-500" : "border-gray-300"
+                      }`}>
+                        {paymentMethod === "delivery" && <span className="w-2.5 h-2.5 rounded-full bg-orange-500" />}
+                      </span>
+                      <span className="flex-1">
+                        <span className="block text-sm font-bold text-gray-800">Pay on Delivery</span>
+                        <span className="block text-xs text-gray-500">Pay cash or transfer when your order arrives</span>
+                      </span>
+                      <span className="text-lg">🚚</span>
+                    </button>
+                  </div>
+                </div>
+
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full bg-orange-500 hover:bg-orange-600 disabled:bg-orange-300 text-white font-bold py-3.5 rounded-lg transition text-base mt-2 flex items-center justify-center gap-2"
+                  className={`w-full disabled:opacity-60 text-white font-bold py-3.5 rounded-lg transition text-base mt-2 flex items-center justify-center gap-2 ${
+                    paymentMethod === "delivery"
+                      ? "bg-orange-500 hover:bg-orange-600"
+                      : "bg-green-600 hover:bg-green-700"
+                  }`}
                 >
                   {isSubmitting ? (
                     <span className="flex items-center justify-center gap-2">
@@ -1208,12 +1501,16 @@ const bannerTimerRef = useRef<any>(undefined);
                       </svg>
                       Processing...
                     </span>
+                  ) : paymentMethod === "delivery" ? (
+                    <>Place Order — Pay on Delivery · {formatPrice(orderTotal)}</>
                   ) : (
-                    <>Pay with Paystack — {formatPrice(cartTotal)}</>
+                    <>Pay with Paystack — {formatPrice(orderTotal)}</>
                   )}
                 </button>
                 <p className="text-center text-xs text-gray-400 mt-2">
-                  🔒 Secured by Paystack. Cards, USSD, Bank Transfer & more.
+                  {paymentMethod === "delivery"
+                    ? "🚚 Pay cash or transfer to the delivery agent when your order arrives."
+                    : "🔒 Secured by Paystack. Cards, USSD, Bank Transfer & more."}
                 </p>
               </form>
             </div>
@@ -1231,11 +1528,12 @@ const bannerTimerRef = useRef<any>(undefined);
               </svg>
             </div>
             <h3 className="text-2xl font-bold text-gray-800 mb-2">
-              Payment Successful! 🎉
+              {paymentMethod === "delivery" ? "Order Placed! 🎉" : "Payment Successful! 🎉"}
             </h3>
             <p className="text-gray-500 mb-6">
-              Thank you for shopping with CHIXAT SLIM FIT! Your payment has been
-              received and our team will contact you shortly to confirm delivery.
+              {paymentMethod === "delivery"
+                ? "Thank you for shopping with CHIXAT SLIM FIT! Your order has been received. Please have your cash ready when our delivery agent arrives — our team will contact you shortly to confirm delivery."
+                : "Thank you for shopping with CHIXAT SLIM FIT! Your payment has been received and our team will contact you shortly to confirm delivery."}
             </p>
             <div className="bg-orange-50 rounded-lg p-4 mb-6">
               <p className="text-sm text-orange-700 font-medium">
@@ -1256,6 +1554,7 @@ const bannerTimerRef = useRef<any>(undefined);
                   address: "",
                   city: "",
                   state: "",
+                  region: "",
                 });
               }}
               className="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 rounded-lg transition"
@@ -1267,7 +1566,10 @@ const bannerTimerRef = useRef<any>(undefined);
       )}
 
       {/* ─── Footer ─── */}
-      <footer className="text-white mt-8" style={{ background: "linear-gradient(135deg,#0f0f0f,#1a0a00)" }}>
+      <footer
+        className="text-white mt-8 pb-[calc(4rem+env(safe-area-inset-bottom))]"
+        style={{ background: "linear-gradient(135deg,#0f0f0f,#1a0a00)" }}
+      >
         <div className="max-w-7xl mx-auto px-4 py-10">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {/* Brand */}
@@ -1277,8 +1579,9 @@ const bannerTimerRef = useRef<any>(undefined);
                 <span className="ml-1 text-orange-300">★</span>
               </h3>
               <p className="text-gray-400 text-sm leading-relaxed">
-                Your trusted source for premium Colombian shapewear and tummy
-                control products. Transform your body with confidence.
+                Your trusted source for premium slimming teas, Colombian
+                shapewear and nightwear. Transform your body from within — and
+                dress the shape you love.
               </p>
             </div>
 
@@ -1289,36 +1592,36 @@ const bannerTimerRef = useRef<any>(undefined);
               </h4>
               <ul className="space-y-2">
                 <li>
-                  <button
-                    onClick={() => setCategory("all")}
+                  <Link
+                    to="/shop"
                     className="text-gray-400 hover:text-white text-sm transition"
                   >
                     All Products
-                  </button>
+                  </Link>
                 </li>
                 <li>
-                  <button
-                    onClick={() => setCategory("Faja")}
-                    className="text-gray-400 hover:text-white text-sm transition"
+                  <Link
+                    to={categoryPath("tea")}
+                    className="text-lime-400 hover:text-white text-sm font-semibold transition inline-flex items-center gap-1"
                   >
-                    Colombian Faja
-                  </button>
+                    🍵 Slimming Teas
+                  </Link>
                 </li>
                 <li>
-                  <button
-                    onClick={() => setCategory("Tummy Control")}
+                  <Link
+                    to={categoryPath("shapewear")}
                     className="text-gray-400 hover:text-white text-sm transition"
                   >
-                    Tummy Control
-                  </button>
+                    👗 Shapewear — Fajas, Waist Trainers & More
+                  </Link>
                 </li>
                 <li>
-                  <button
-                    onClick={() => setCategory("Shorts")}
+                  <Link
+                    to={categoryPath("nightwear")}
                     className="text-gray-400 hover:text-white text-sm transition"
                   >
-                    Compression Shorts
-                  </button>
+                    🌙 Nightwear — Sleepwear & Loungewear
+                  </Link>
                 </li>
               </ul>
             </div>
@@ -1341,6 +1644,15 @@ const bannerTimerRef = useRef<any>(undefined);
           </div>
         </div>
       </footer>
+
+      {/* ─── Sticky footer + AI shopping assistant ─── */}
+      <ChatWidget
+        open={chatOpen && !isAdminRoute}
+        onClose={closeChat}
+        products={products}
+        formatPrice={formatPrice}
+      />
+      <StickyFooter chatOpen={chatOpen && !isAdminRoute} onChatToggle={toggleChat} />
 
       {/* ─── Global Styles ─── */}
       <style>{`
