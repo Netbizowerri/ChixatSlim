@@ -154,11 +154,32 @@ export default function ChatWidget({
     []
   );
 
-  // Keep the conversation scrolled to the newest message
+  // Keep the conversation scrolled to the newest message. When a bot reply is
+  // taller than the chat viewport (long text + product cards), align the top of
+  // that reply instead so the user reads it from the beginning.
   useEffect(() => {
     if (!open) return;
     const el = scrollRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
+    if (!el) return;
+
+    if (!thinking && messages.length > 1) {
+      const last = messages[messages.length - 1];
+      if (last.role === "bot") {
+        const node = el.querySelector<HTMLElement>(
+          `[data-message-id="${last.id}"]`
+        );
+        if (node && node.offsetHeight > el.clientHeight - 24) {
+          const nodeTop =
+            node.getBoundingClientRect().top -
+            el.getBoundingClientRect().top +
+            el.scrollTop;
+          el.scrollTop = Math.max(0, nodeTop - 12);
+          return;
+        }
+      }
+    }
+
+    el.scrollTop = el.scrollHeight;
   }, [messages, thinking, open]);
 
   // Close on Escape
@@ -259,6 +280,7 @@ export default function ChatWidget({
               return (
                 <div
                   key={m.id}
+                  data-message-id={m.id}
                   className={`flex ${isBot ? "justify-start" : "justify-end"}`}
                 >
                   {isBot && <BotAvatar small />}
