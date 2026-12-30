@@ -14,6 +14,13 @@ function json(res: any, status: number, body: unknown): void {
   res.end(JSON.stringify(body));
 }
 
+function normalizePhone(phone: string): string {
+  const digits = phone.replace(/\D/g, "");
+  if (digits.startsWith("234")) return digits;
+  if (digits.startsWith("0")) return "234" + digits.slice(1);
+  return digits;
+}
+
 export default async function handler(req: any, res: any): Promise<void> {
   setCors(res);
 
@@ -37,10 +44,15 @@ export default async function handler(req: any, res: any): Promise<void> {
     return;
   }
 
-  const orderNumber =
-    body?.orderNumber || body?.reference || body?.order_number;
+  const orderNumber = body?.orderNumber;
+  const phone = body?.phone;
+
   if (!orderNumber || typeof orderNumber !== "string") {
     json(res, 400, { error: "orderNumber is required." });
+    return;
+  }
+  if (!phone || typeof phone !== "string") {
+    json(res, 400, { error: "phone is required." });
     return;
   }
 
@@ -57,19 +69,20 @@ export default async function handler(req: any, res: any): Promise<void> {
   }
 
   const data = snap.data();
+  const normalizedInput = normalizePhone(phone);
+  const storedPhone = data?.customer?.phone;
+
+  if (storedPhone !== normalizedInput) {
+    json(res, 404, { error: "Order not found." });
+    return;
+  }
+
   json(res, 200, {
     orderNumber: data?.orderNumber,
     orderStatus: data?.orderStatus,
     paymentStatus: data?.paymentStatus,
-    paymentMethod: data?.paymentMethod,
     total: data?.totals?.total,
-    subtotal: data?.totals?.subtotal,
-    shippingFee: data?.totals?.shippingFee,
-    customer: data?.customer,
     items: data?.items,
-    shipping: data?.shipping,
-    createdAt: data?.createdAt,
-    updatedAt: data?.updatedAt,
     statusHistory: data?.statusHistory,
   });
 }
