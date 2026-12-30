@@ -206,13 +206,13 @@ const bannerTimerRef = useRef<any>(undefined);
   const toggleChat = useCallback(() => setChatOpen((v) => !v), []);
   const closeChat = useCallback(() => setChatOpen(false), []);
 
-  // Admin login via legacy URL hash (#/adminlogin -> /admin)
+  // Admin login via legacy URL hash (#/adminlogin -> /adminlogin)
   useEffect(() => {
     const checkHash = () => {
       const hash = window.location.hash.toLowerCase();
       if (hash === "#/adminlogin" || hash === "#adminlogin") {
-        navigate("/admin", { replace: true });
-        window.history.replaceState(null, "", "/admin");
+        navigate("/adminlogin", { replace: true });
+        window.history.replaceState(null, "", "/adminlogin");
       }
     };
     checkHash();
@@ -1063,6 +1063,7 @@ const bannerTimerRef = useRef<any>(undefined);
           />
 
           <Route path="/admin" element={<AdminPanel />} />
+          <Route path="/adminlogin" element={<AdminPanel />} />
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
