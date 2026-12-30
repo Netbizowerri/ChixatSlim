@@ -1,5 +1,5 @@
-import { getShippingRegion } from "../src/lib/shipping";
-import { getDb } from "./_lib/firebaseAdmin";
+import { getShippingRegion } from "../src/lib/shipping.js";
+import { getDb } from "./_lib/firebaseAdmin.js";
 
 interface OrderItemInput {
   productId: number | string;
