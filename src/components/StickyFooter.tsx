@@ -24,7 +24,7 @@ export default function StickyFooter({ chatOpen, onChatToggle }: StickyFooterPro
   const itemBase =
     "relative flex flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-bold tracking-wide transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-lime-500 focus-visible:ring-inset";
   const iconBase =
-    "flex h-8 w-12 items-center justify-center rounded-full transition-colors";
+    "flex h-10 w-14 items-center justify-center rounded-full transition-colors";
 
   return (
     <nav
@@ -40,7 +40,7 @@ export default function StickyFooter({ chatOpen, onChatToggle }: StickyFooterPro
           }`}
         >
           <span className={`${iconBase} ${isHome ? "bg-lime-100" : ""}`}>
-            <Home size={21} />
+            <Home size={26} />
           </span>
           Home
         </Link>
@@ -53,7 +53,7 @@ export default function StickyFooter({ chatOpen, onChatToggle }: StickyFooterPro
           }`}
         >
           <span className={`${iconBase} ${isShop ? "bg-lime-100" : ""}`}>
-            <ShoppingBag size={21} />
+            <ShoppingBag size={26} />
           </span>
           Shop
         </Link>
@@ -66,7 +66,7 @@ export default function StickyFooter({ chatOpen, onChatToggle }: StickyFooterPro
           }`}
         >
           <span className={`${iconBase} ${isCategories ? "bg-lime-100" : ""}`}>
-            <LayoutGrid size={21} />
+            <LayoutGrid size={26} />
           </span>
           Categories
         </Link>
@@ -85,9 +85,9 @@ export default function StickyFooter({ chatOpen, onChatToggle }: StickyFooterPro
               chatOpen ? "bg-green-700 text-white" : "bg-lime-100 text-green-700"
             }`}
           >
-            <Bot size={21} />
+            <Bot size={26} />
             {!chatOpen && (
-              <span className="absolute right-2.5 top-1 flex h-2 w-2">
+              <span className="absolute right-2 top-1 flex h-2 w-2">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-lime-500 opacity-60" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-lime-500 ring-2 ring-white" />
               </span>

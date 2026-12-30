@@ -234,7 +234,7 @@ export default function ChatWidget({
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 24, scale: 0.97 }}
           transition={{ duration: 0.22, ease: "easeOut" }}
-          className="fixed left-3 right-3 bottom-[calc(70px+env(safe-area-inset-bottom))] z-[65] mx-auto flex h-[min(70dvh,560px)] max-w-[420px] flex-col overflow-hidden rounded-3xl border border-white/10 bg-white shadow-[0_24px_70px_rgba(0,0,0,0.35)] sm:left-auto sm:right-5 sm:mx-0 sm:w-[380px]"
+          className="fixed left-3 right-3 bottom-[calc(84px+env(safe-area-inset-bottom))] z-[65] mx-auto flex h-[min(70dvh,560px)] max-w-[420px] flex-col overflow-hidden rounded-3xl border border-white/10 bg-white shadow-[0_24px_70px_rgba(0,0,0,0.35)] sm:left-auto sm:right-5 sm:mx-0 sm:w-[380px]"
         >
           {/* Header */}
           <div

@@ -1567,7 +1567,7 @@ const bannerTimerRef = useRef<any>(undefined);
 
       {/* ─── Footer ─── */}
       <footer
-        className="text-white mt-8 pb-[calc(4rem+env(safe-area-inset-bottom))]"
+        className="text-white mt-8 pb-[calc(5.5rem+env(safe-area-inset-bottom))]"
         style={{ background: "linear-gradient(135deg,#0f0f0f,#1a0a00)" }}
       >
         <div className="max-w-7xl mx-auto px-4 py-10">
