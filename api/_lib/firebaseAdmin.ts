@@ -1,3 +1,6 @@
+import { initializeApp, getApps, cert } from "firebase-admin/app";
+import { getFirestore } from "firebase-admin/firestore";
+
 let db: any = null;
 let initPromise: Promise<void> | null = null;
 
@@ -6,16 +9,14 @@ export async function getDb(): Promise<any> {
   if (!initPromise) {
     initPromise = (async () => {
       try {
-        const adminModule = await import("firebase-admin");
-        const admin = ((adminModule as { default?: unknown }).default ?? adminModule) as any;
         const raw = process.env.FIREBASE_SERVICE_ACCOUNT || "{}";
         const serviceAccount = JSON.parse(raw);
-        if (!admin.apps.length) {
-          admin.initializeApp({
-            credential: admin.credential.cert(serviceAccount),
+        if (!getApps().length) {
+          initializeApp({
+            credential: cert(serviceAccount),
           });
         }
-        db = admin.firestore();
+        db = getFirestore();
       } catch (err) {
         console.error("[firebaseAdmin] init failed:", err);
       }

@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { getDb } from "../lib/firebaseAdmin";
+import { getDb } from "../_lib/firebaseAdmin";
 
 const ORDERS_COLLECTION = "slimfit_orders";
 

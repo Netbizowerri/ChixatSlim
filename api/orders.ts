@@ -1,4 +1,5 @@
 import { getShippingRegion } from "../src/lib/shipping";
+import { getDb } from "./_lib/firebaseAdmin";
 
 interface OrderItemInput {
   productId: number | string;
@@ -152,33 +153,6 @@ function validateItems(items: OrderItemInput[]): { error: string } | { items: Va
   }
 
   return { items: validated, totals: { subtotal: 0, shippingFee: 0, total: 0 } };
-}
-
-let firestoreDb: any = null;
-let initPromise: Promise<void> | null = null;
-
-async function getDb() {
-  if (firestoreDb) return firestoreDb;
-  if (!initPromise) {
-    initPromise = (async () => {
-      try {
-        const adminModule = await import("firebase-admin");
-        const admin = ((adminModule as { default?: unknown }).default ?? adminModule) as any;
-        const raw = process.env.FIREBASE_SERVICE_ACCOUNT || "{}";
-        const serviceAccount = JSON.parse(raw);
-        if (!admin.apps.length) {
-          admin.initializeApp({
-            credential: admin.credential.cert(serviceAccount),
-          });
-        }
-        firestoreDb = admin.firestore();
-      } catch (err) {
-        console.error("[orders] firebase-admin init failed:", err);
-      }
-    })();
-  }
-  await initPromise;
-  return firestoreDb;
 }
 
 async function readProductPrices(db: any, productIds: string[]): Promise<Map<string, { name: string; price: number; sizes: string[]; colors: string[] }>> {
