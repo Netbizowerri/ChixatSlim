@@ -10,6 +10,15 @@ service cloud.firestore {
         && request.auth.uid == 'urwervtsz2d7wioD792Bsxlaf3l1';
     }
 
+    // ── ChixatSlimFit Orders ──
+    // Orders are written server-side via the Vercel function (service account,
+    // which bypasses security rules). Client writes are not permitted here.
+    match /slimfit_orders/{orderId} {
+      allow read: if request.auth != null
+        && request.auth.uid == 'urwervtsz2d7wioD792Bsxlaf3l1';
+      allow write: if false;
+    }
+
     // ── NOTE ──
     // Keep your existing Chixathair rules below this line.
     // Do NOT add a catch-all deny — it will break your other app.
