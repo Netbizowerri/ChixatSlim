@@ -41,14 +41,19 @@ const PRODUCTS_COLLECTION = "slimfit_products";
 const ORDER_NUMBER_PREFIX = "CHX-";
 const ORDER_NUMBER_LENGTH = 8;
 
-function corsHeaders(res: any): void {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-}
+const MAX_ITEMS = 20;
+const MAX_QUANTITY = 10;
 
-function json(res: any, status: number, body: unknown): void {
-  corsHeaders(res);
+const MAX_NAME_LEN = 100;
+const MAX_PHONE_LEN = 50;
+const MAX_EMAIL_LEN = 200;
+const MAX_ADDRESS_LEN = 200;
+const MAX_CITY_LEN = 100;
+const MAX_STATE_LEN = 100;
+const MAX_SIZE_LEN = 20;
+const MAX_COLOR_LEN = 20;
+
+function json(status: number, body: unknown, res: any): void {
   res.writeHead(status, { "Content-Type": "application/json" });
   res.end(JSON.stringify(body));
 }
@@ -83,20 +88,38 @@ function validateRequest(body: any): { error: string } | OrderRequest {
   if (typeof name !== "string" || !name.trim()) {
     return { error: "name is required." };
   }
+  if (name.trim().length > MAX_NAME_LEN) {
+    return { error: `name must be at most ${MAX_NAME_LEN} characters.` };
+  }
   if (typeof phone !== "string" || !phone.trim()) {
     return { error: "phone is required." };
+  }
+  if (phone.trim().length > MAX_PHONE_LEN) {
+    return { error: `phone must be at most ${MAX_PHONE_LEN} characters.` };
   }
   if (email !== undefined && email !== null && email !== "" && !isValidEmail(email)) {
     return { error: "email must be a valid email address." };
   }
+  if (email && email.trim().length > MAX_EMAIL_LEN) {
+    return { error: `email must be at most ${MAX_EMAIL_LEN} characters.` };
+  }
   if (typeof address !== "string" || !address.trim()) {
     return { error: "address is required." };
+  }
+  if (address.trim().length > MAX_ADDRESS_LEN) {
+    return { error: `address must be at most ${MAX_ADDRESS_LEN} characters.` };
   }
   if (typeof city !== "string" || !city.trim()) {
     return { error: "city is required." };
   }
+  if (city.trim().length > MAX_CITY_LEN) {
+    return { error: `city must be at most ${MAX_CITY_LEN} characters.` };
+  }
   if (typeof state !== "string" || !state.trim()) {
     return { error: "state is required." };
+  }
+  if (state.trim().length > MAX_STATE_LEN) {
+    return { error: `state must be at most ${MAX_STATE_LEN} characters.` };
   }
   if (typeof region !== "string" || !region.trim()) {
     return { error: "region is required." };
@@ -125,6 +148,10 @@ function validateRequest(body: any): { error: string } | OrderRequest {
 }
 
 function validateItems(items: OrderItemInput[]): { error: string } | { items: ValidatedItem[]; totals: OrderTotals } {
+  if (items.length > MAX_ITEMS) {
+    return { error: `items must contain at most ${MAX_ITEMS} items.` };
+  }
+
   const validated: ValidatedItem[] = [];
 
   for (const item of items) {
@@ -133,10 +160,13 @@ function validateItems(items: OrderItemInput[]): { error: string } | { items: Va
       typeof item.productId === "undefined" ||
       typeof item.size !== "string" ||
       !item.size.trim() ||
+      item.size.trim().length > MAX_SIZE_LEN ||
       typeof item.color !== "string" ||
       !item.color.trim() ||
+      item.color.trim().length > MAX_COLOR_LEN ||
       !Number.isInteger(item.quantity) ||
-      item.quantity < 1
+      item.quantity < 1 ||
+      item.quantity > MAX_QUANTITY
     ) {
       return { error: "Each item must have productId, size, color and a positive integer quantity." };
     }
@@ -252,16 +282,9 @@ async function initializePaystackTransaction({
 }
 
 export default async function handler(req: any, res: any): Promise<void> {
-  corsHeaders(res);
-
-  if (req.method === "OPTIONS") {
-    res.writeHead(204);
-    res.end();
-    return;
-  }
 
   if (req.method !== "POST") {
-    json(res, 405, { error: "Method not allowed. Use POST." });
+    json(405, { error: "Method not allowed. Use POST." }, res);
     return;
   }
 
@@ -269,13 +292,13 @@ export default async function handler(req: any, res: any): Promise<void> {
   try {
     body = typeof req.body === "object" ? req.body : JSON.parse(req.body ?? "{}");
   } catch {
-    json(res, 400, { error: "Invalid JSON body." });
+    json(400, { error: "Invalid JSON body." }, res);
     return;
   }
 
   const requestValidation = validateRequest(body);
   if ("error" in requestValidation) {
-    json(res, 400, { error: requestValidation.error });
+    json(400, { error: requestValidation.error }, res);
     return;
   }
 
@@ -293,13 +316,13 @@ export default async function handler(req: any, res: any): Promise<void> {
 
   const itemValidation = validateItems(rawItems);
   if ("error" in itemValidation) {
-    json(res, 400, { error: itemValidation.error });
+    json(400, { error: itemValidation.error }, res);
     return;
   }
 
   const db = await getDb();
   if (!db) {
-    json(res, 500, { error: "Database is not configured." });
+    json(500, { error: "Database is not configured." }, res);
     return;
   }
 
@@ -312,15 +335,15 @@ export default async function handler(req: any, res: any): Promise<void> {
   for (const item of itemValidation.items) {
     const product = productMap.get(item.productId);
     if (!product) {
-      json(res, 400, { error: `Product ${item.productId} not found.` });
+      json(400, { error: `Product ${item.productId} not found.` }, res);
       return;
     }
     if (product.sizes.length > 0 && !product.sizes.includes(item.size)) {
-      json(res, 400, { error: `Invalid size "${item.size}" for product ${item.productId}.` });
+      json(400, { error: `Invalid size "${item.size}" for product ${item.productId}.` }, res);
       return;
     }
     if (product.colors.length > 0 && !product.colors.includes(item.color)) {
-      json(res, 400, { error: `Invalid color "${item.color}" for product ${item.productId}.` });
+      json(400, { error: `Invalid color "${item.color}" for product ${item.productId}.` }, res);
       return;
     }
 
@@ -336,7 +359,7 @@ export default async function handler(req: any, res: any): Promise<void> {
 
   const shipping = getShippingRegion(region);
   if (!shipping) {
-    json(res, 400, { error: "Invalid delivery region." });
+    json(400, { error: "Invalid delivery region." }, res);
     return;
   }
   const shippingFee = shipping.fee;
@@ -347,7 +370,7 @@ export default async function handler(req: any, res: any): Promise<void> {
     orderNumber = await generateUniqueOrderNumber(db);
   } catch (err) {
     console.error("[orders] order number generation failed:", err);
-    json(res, 500, { error: "Could not create order number." });
+    json(500, { error: "Could not create order number." }, res);
     return;
   }
 
@@ -402,7 +425,7 @@ export default async function handler(req: any, res: any): Promise<void> {
     await db.collection(ORDERS_COLLECTION).doc(orderNumber).set(orderDoc);
   } catch (err) {
     console.error("[orders] failed to save order:", err);
-    json(res, 500, { error: "Failed to save order." });
+    json(500, { error: "Failed to save order." }, res);
     return;
   }
 
@@ -439,7 +462,7 @@ export default async function handler(req: any, res: any): Promise<void> {
     }
   }
 
-  json(res, 200, {
+  json(200, {
     success: true,
     orderNumber,
     paymentMethod,
@@ -450,5 +473,5 @@ export default async function handler(req: any, res: any): Promise<void> {
     subtotal,
     accessCode,
     error: paystackError,
-  });
+  }, res);
 }
