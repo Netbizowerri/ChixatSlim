@@ -56,24 +56,9 @@ const GROUP_STYLES: Record<string, { gradient: string; ring: string; chip: strin
   nightwear: { gradient: "linear-gradient(135deg,#7c3aed,#ec4899)", ring: "ring-purple-300", chip: "bg-purple-600" },
 };
 
-const PRIVYR_WEBHOOK =
-  "https://www.privyr.com/api/v1/incoming-leads/0vZfjMQw/GH2rwKlg#generic-webhook";
-
-
-
 // ─── Utility Functions ────────────────────────────────────────────
 function formatPrice(price: number): string {
   return `₦${price.toLocaleString()}`;
-}
-
-function sendOrderNotification(
-  orderData: Record<string, unknown>
-): Promise<void> {
-  return fetch(PRIVYR_WEBHOOK, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(orderData),
-  }).then(() => {});
 }
 
 // ─── Main App ─────────────────────────────────────────────────────
@@ -101,6 +86,7 @@ export default function App() {
     region: "",
   });
   const [orderPlaced, setOrderPlaced] = useState(false);
+  const [placedOrder, setPlacedOrder] = useState<{ orderNumber: string; paymentMethod: "paystack" | "delivery"; paymentStatus: string } | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<"paystack" | "delivery">("paystack");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
@@ -340,167 +326,85 @@ const bannerTimerRef = useRef<any>(undefined);
       addToast("Please select your delivery region to calculate shipping.", "error");
       return;
     }
-
-    const deliveryFee = shipping.fee;
-    const payableTotal = cartTotal + deliveryFee;
     setIsSubmitting(true);
 
     const orderItems = cart.map((item) => {
       const product = products.find((p) => p.id === item.productId);
       return {
-        product: product?.name || "",
-        price: product?.price || 0,
+        productId: product?.id,
         size: item.size,
         color: item.color,
         quantity: item.quantity,
-        subtotal: (product?.price || 0) * item.quantity,
       };
     });
 
-    const customerEmail =
-      orderForm.email || `${orderForm.phone}@order.chixatslimfit.com`;
+    const payload = {
+      name: orderForm.name,
+      phone: orderForm.phone,
+      email: orderForm.email || undefined,
+      address: orderForm.address,
+      city: orderForm.city,
+      state: orderForm.state,
+      region: orderForm.region,
+      paymentMethod,
+      items: orderItems,
+    };
 
-    // ─── Pay on Delivery: place order now, collect cash on arrival ───
-    if (paymentMethod === "delivery") {
-      const deliveryPayload = {
-        type: "new_order",
-        store: "CHIXAT SLIM FIT",
-        payment: {
-          method: "Pay on Delivery",
-          reference: `COD-${Date.now()}`,
-          amount: payableTotal,
-          status: "pending - pay on delivery",
-        },
-        customer: {
-          name: orderForm.name,
-          phone: orderForm.phone,
-          email: customerEmail,
-          address: orderForm.address,
-          city: orderForm.city,
-          state: orderForm.state,
-          region: shipping.label,
-        },
-        items: orderItems,
-        subtotal: cartTotal,
-        shipping: {
-          region: shipping.label,
-          fee: deliveryFee,
-        },
-        total: payableTotal,
-        timestamp: new Date().toISOString(),
-      };
-
-      try {
-        await sendOrderNotification(deliveryPayload);
-      } catch {
-        // order still placed even if webhook fails
+    try {
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        addToast(data.error || "Failed to place order.", "error");
+        setIsSubmitting(false);
+        return;
       }
 
-      setOrderPlaced(true);
+      // Order saved on the server — only now clear the cart.
+      const { orderNumber, accessCode, paymentStatus } = data;
+      setPlacedOrder({ orderNumber, paymentMethod, paymentStatus: paymentStatus || "pending" });
       setCart([]);
-      addToast("Order placed! Pay on delivery. 🎉", "success");
-      setIsSubmitting(false);
-      return;
-    }
 
-    const paystackKey = import.meta.env.VITE_PAYSTACK_PUBLIC_KEY;
-
-    if (!paystackKey || paystackKey === "" || paystackKey.startsWith("pk_test_xxxx")) {
-      addToast(
-        "Payment system is currently unavailable. Please contact support or call to order.",
-        "error"
-      );
-      setIsSubmitting(false);
-      return;
-    }
-
-    const reference = `CHX-${Date.now()}-${Math.random()
-      .toString(36)
-      .substring(2, 8)
-      .toUpperCase()}`;
-    const amountInKobo = payableTotal * 100;
-
-    const paystackInstance = new PaystackPop();
-
-    paystackInstance.newTransaction({
-      key: paystackKey,
-      email: customerEmail,
-      amount: amountInKobo,
-      currency: "NGN",
-      reference,
-      phone: orderForm.phone,
-      firstName: orderForm.name.split(" ")[0] || "",
-      lastName: orderForm.name.split(" ").slice(1).join(" ") || "",
-      metadata: {
-        custom_fields: [
-          {
-            display_name: "Delivery Address",
-            variable_name: "delivery_address",
-            value: `${orderForm.address}, ${orderForm.city}, ${orderForm.state}`,
-          },
-          {
-            display_name: "Items Ordered",
-            variable_name: "items_ordered",
-            value: orderItems
-              .map((i) => `${i.product} x${i.quantity}`)
-              .join(", "),
-          },
-          {
-            display_name: "Delivery Region",
-            variable_name: "delivery_region",
-            value: `${shipping.label} — ${formatPrice(deliveryFee)}`,
-          },
-        ],
-      },
-      onSuccess: async (transaction) => {
-        const orderPayload = {
-          type: "new_order",
-          store: "CHIXAT SLIM FIT",
-          payment: {
-            method: "Paystack",
-            reference: transaction.reference,
-            amount: payableTotal,
-            status: "paid",
-          },
-          customer: {
-            name: orderForm.name,
-            phone: orderForm.phone,
-            email: customerEmail,
-            address: orderForm.address,
-            city: orderForm.city,
-            state: orderForm.state,
-            region: shipping.label,
-          },
-          items: orderItems,
-          subtotal: cartTotal,
-          shipping: {
-            region: shipping.label,
-            fee: deliveryFee,
-          },
-          total: payableTotal,
-          timestamp: new Date().toISOString(),
-        };
-
-        try {
-          await sendOrderNotification(orderPayload);
-        } catch {
-          // order still placed even if webhook fails
-        }
-
+      if (paymentMethod === "delivery") {
         setOrderPlaced(true);
-        setCart([]);
-        addToast("Payment successful! Order placed. 🎉", "success");
+        addToast(`Order placed! Pay on delivery. Order #${orderNumber}`, "success");
         setIsSubmitting(false);
-      },
-      onCancel: () => {
-        addToast("Payment cancelled. You can try again.", "info");
+        return;
+      }
+
+      // ─── Paystack: resume the transaction the server initialized ───
+      if (!accessCode) {
+        setOrderPlaced(true);
+        addToast("Payment did not start. Your order is saved (Order #" + orderNumber + ").", "error");
         setIsSubmitting(false);
-      },
-      onError: (error: { message: string }) => {
-        addToast(`Payment error: ${error.message}`, "error");
-        setIsSubmitting(false);
-      },
-    });
+        return;
+      }
+
+      const paystackInstance = new PaystackPop();
+      paystackInstance.resumeTransaction(accessCode, {
+        onLoad: () => {},
+        onSuccess: () => {
+          // Do not claim payment is confirmed until the server (webhook) says so.
+          setOrderPlaced(true);
+          addToast("Payment completed — we're confirming your order. Order #" + orderNumber, "info");
+          setIsSubmitting(false);
+        },
+        onCancel: () => {
+          addToast("Payment cancelled. Order #" + orderNumber + " is saved; you can pay again.", "info");
+          setIsSubmitting(false);
+        },
+        onError: (error: { message: string }) => {
+          addToast(`Payment error: ${error.message}. Order #${orderNumber} is saved.`, "error");
+          setIsSubmitting(false);
+        },
+      });
+    } catch (err) {
+      addToast("Failed to place order. Please try again.", "error");
+      setIsSubmitting(false);
+    }
   };
 
   // ─── Render ───────────────────────────────────────────────────────
@@ -1520,7 +1424,7 @@ const bannerTimerRef = useRef<any>(undefined);
       )}
 
       {/* ─── Order Success Modal ─── */}
-      {orderPlaced && (
+      {orderPlaced && placedOrder && (
         <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/50 p-4">
           <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-8 text-center">
             <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -1529,12 +1433,18 @@ const bannerTimerRef = useRef<any>(undefined);
               </svg>
             </div>
             <h3 className="text-2xl font-bold text-gray-800 mb-2">
-              {paymentMethod === "delivery" ? "Order Placed! 🎉" : "Payment Successful! 🎉"}
+              {placedOrder.paymentMethod === "delivery"
+                ? "Order Placed! 🎉"
+                : placedOrder.paymentStatus === "paid"
+                  ? "Payment Confirmed! 🎉"
+                  : "Order Placed! 🎉"}
             </h3>
             <p className="text-gray-500 mb-6">
-              {paymentMethod === "delivery"
-                ? "Thank you for shopping with CHIXAT SLIM FIT! Your order has been received. Please have your cash ready when our delivery agent arrives — our team will contact you shortly to confirm delivery."
-                : "Thank you for shopping with CHIXAT SLIM FIT! Your payment has been received and our team will contact you shortly to confirm delivery."}
+              {placedOrder.paymentMethod === "delivery"
+                ? `Thank you for shopping with CHIXAT SLIM FIT! Your order (#${placedOrder.orderNumber}) has been received. Please have your cash ready when our delivery agent arrives — our team will contact you shortly to confirm delivery.`
+                : placedOrder.paymentStatus === "paid"
+                  ? `Thank you for shopping with CHIXAT SLIM FIT! Your payment has been confirmed and our team will contact you shortly to confirm delivery. Order #${placedOrder.orderNumber}`
+                  : `Thank you for shopping with CHIXAT SLIM FIT! Your order (#${placedOrder.orderNumber}) has been placed and payment is being confirmed. Our team will contact you shortly.`}
             </p>
             <div className="bg-orange-50 rounded-lg p-4 mb-6">
               <p className="text-sm text-orange-700 font-medium">
@@ -1547,6 +1457,7 @@ const bannerTimerRef = useRef<any>(undefined);
             <button
               onClick={() => {
                 setOrderPlaced(false);
+                setPlacedOrder(null);
                 setCheckoutOpen(false);
                 setOrderForm({
                   name: "",

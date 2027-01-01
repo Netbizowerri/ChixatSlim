@@ -2,14 +2,7 @@ import { getDb } from "../_lib/firebaseAdmin.js";
 
 const ORDERS_COLLECTION = "slimfit_orders";
 
-function setCors(res: any): void {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-}
-
 function json(res: any, status: number, body: unknown): void {
-  setCors(res);
   res.writeHead(status, { "Content-Type": "application/json" });
   res.end(JSON.stringify(body));
 }
@@ -22,8 +15,6 @@ function normalizePhone(phone: string): string {
 }
 
 export default async function handler(req: any, res: any): Promise<void> {
-  setCors(res);
-
   if (req.method === "OPTIONS") {
     res.writeHead(204);
     res.end();

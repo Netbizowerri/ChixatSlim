@@ -41,8 +41,8 @@ const PRODUCTS_COLLECTION = "slimfit_products";
 const ORDER_NUMBER_PREFIX = "CHX-";
 const ORDER_NUMBER_LENGTH = 8;
 
-const MAX_ITEMS = 20;
-const MAX_QUANTITY = 10;
+const MAX_ITEMS = 30;
+const MAX_QUANTITY = 20;
 
 const MAX_NAME_LEN = 100;
 const MAX_PHONE_LEN = 50;
