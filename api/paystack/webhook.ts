@@ -3,6 +3,8 @@ import { getDb } from "../_lib/firebaseAdmin.js";
 
 const ORDERS_COLLECTION = "slimfit_orders";
 
+const PRIVYR_WEBHOOK_URL = process.env.PRIVYR_WEBHOOK_URL;
+
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -10,7 +12,20 @@ function json(status: number, body: unknown): Response {
   });
 }
 
-export default async function handler(request: Request): Promise<Response> {
+async function sendPaymentConfirmedNotification(orderData: Record<string, unknown>): Promise<void> {
+  if (!PRIVYR_WEBHOOK_URL) return;
+  try {
+    await fetch(PRIVYR_WEBHOOK_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(orderData),
+    });
+  } catch (err) {
+    console.error("[webhook] Privyr payment-confirmed notification failed:", err);
+  }
+}
+
+export async function POST(request: Request): Promise<Response> {
   if (request.method !== "POST") {
     return json(405, { error: "Method not allowed. Use POST." });
   }
@@ -70,6 +85,7 @@ export default async function handler(request: Request): Promise<Response> {
   const now = new Date().toISOString();
   const current = orderSnap.data() || {};
   const updates: any = { updatedAt: now };
+  let orderBecamePaid = false;
 
   if (
     eventType === "charge.success" &&
@@ -78,6 +94,7 @@ export default async function handler(request: Request): Promise<Response> {
     typeof amount === "number" &&
     amount === Math.round((current.totals?.total || 0) * 100)
   ) {
+    // Never change an order already marked paid.
     if (current.paymentStatus !== "paid") {
       updates.paymentStatus = "paid";
       updates.orderStatus = "processing";
@@ -85,14 +102,18 @@ export default async function handler(request: Request): Promise<Response> {
         ...(Array.isArray(current.statusHistory) ? current.statusHistory : []),
         { status: "paid", timestamp: now, note: "Paystack payment verified via webhook" },
       ];
+      orderBecamePaid = true;
     }
   } else if (eventType === "charge.failed") {
-    updates.paymentStatus = "failed";
-    updates.orderStatus = "failed";
-    updates.statusHistory = [
-      ...(Array.isArray(current.statusHistory) ? current.statusHistory : []),
-      { status: "failed", timestamp: now, note: "Paystack payment failed" },
-    ];
+    // Never change an order already marked paid.
+    if (current.paymentStatus !== "paid") {
+      updates.paymentStatus = "failed";
+      // Leave orderStatus "pending" — do not overwrite a paid order.
+      updates.statusHistory = [
+        ...(Array.isArray(current.statusHistory) ? current.statusHistory : []),
+        { status: "failed", timestamp: now, note: "Paystack payment failed" },
+      ];
+    }
   }
 
   try {
@@ -100,6 +121,26 @@ export default async function handler(request: Request): Promise<Response> {
   } catch (err) {
     console.error("[webhook] failed to update order:", err);
     return json(500, { error: "Failed to update order." });
+  }
+
+  // Notify Privyr when an order first becomes paid. A failure must not undo
+  // the payment update already written to the database.
+  if (orderBecamePaid) {
+    await sendPaymentConfirmedNotification({
+      type: "payment_confirmed",
+      store: "CHIXAT SLIM FIT",
+      orderNumber: reference,
+      payment: {
+        method: "Paystack",
+        reference,
+        amount: typeof amount === "number" ? amount / 100 : current.totals?.total,
+        status: "paid",
+      },
+      customer: current.customer,
+      items: current.items,
+      totals: current.totals,
+      timestamp: now,
+    });
   }
 
   return json(200, { received: true, event: eventType, reference, status });

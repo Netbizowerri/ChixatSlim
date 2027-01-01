@@ -232,8 +232,9 @@ const paymentReply = (): AssistantReply => ({
 
 const trackingReply = (): AssistantReply => ({
   text:
-    `📦 To check your order status, have the name and phone number you used at checkout ready, then reach our team:\n\n📞 Call or WhatsApp: ${PHONE_DISPLAY}\n\nAfter you place an order, our team contacts you to confirm delivery. Tap below to message us on WhatsApp and we'll check your order right away.`,
+    `📦 Track your order at /track — just enter your order number and phone number to see the latest status.\n\nOr reach our team:\n📞 Call or WhatsApp: ${PHONE_DISPLAY}\n\nAfter you place an order, our team contacts you to confirm delivery. Tap below to message us on WhatsApp and we'll check your order right away.`,
   links: [
+    { label: "Track My Order", href: "/track" },
     WHATSAPP_LINK("Hello ChixatSlim, I'd like to check the status of my order."),
     CALL_LINK,
   ],

@@ -6,6 +6,7 @@ import PaystackPop from "@paystack/inline-js";
 import HomePage from "./components/HomePage";
 import StickyFooter from "./components/StickyFooter";
 import ChatWidget from "./components/ChatWidget";
+import TrackPage from "./pages/TrackPage";
 
 const AdminPanel = lazy(() => import("./components/admin/AdminPanel"));
 const ProductPage = lazy(() => import("./pages/ProductPage"));
@@ -88,6 +89,7 @@ export default function App() {
   });
   const [orderPlaced, setOrderPlaced] = useState(false);
   const [placedOrder, setPlacedOrder] = useState<{ orderNumber: string; paymentMethod: "paystack" | "delivery"; paymentStatus: string } | null>(null);
+  const [retryAccessCode, setRetryAccessCode] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<"paystack" | "delivery">("paystack");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
@@ -364,12 +366,12 @@ const bannerTimerRef = useRef<any>(undefined);
         return;
       }
 
-      // Order saved on the server — only now clear the cart.
+      // Order saved on the server.
       const { orderNumber, accessCode, paymentStatus } = data;
       setPlacedOrder({ orderNumber, paymentMethod, paymentStatus: paymentStatus || "pending" });
-      setCart([]);
 
       if (paymentMethod === "delivery") {
+        setCart([]);
         setOrderPlaced(true);
         addToast(`Order placed! Pay on delivery. Order #${orderNumber}`, "success");
         setIsSubmitting(false);
@@ -384,28 +386,38 @@ const bannerTimerRef = useRef<any>(undefined);
         return;
       }
 
-      const paystackInstance = new PaystackPop();
-      paystackInstance.resumeTransaction(accessCode, {
-        onLoad: () => {},
-        onSuccess: () => {
-          // Do not claim payment is confirmed until the server (webhook) says so.
-          setOrderPlaced(true);
-          addToast("Payment completed — we're confirming your order. Order #" + orderNumber, "info");
-          setIsSubmitting(false);
-        },
-        onCancel: () => {
-          addToast("Payment cancelled. Order #" + orderNumber + " is saved; you can pay again.", "info");
-          setIsSubmitting(false);
-        },
-        onError: (error: { message: string }) => {
-          addToast(`Payment error: ${error.message}. Order #${orderNumber} is saved.`, "error");
-          setIsSubmitting(false);
-        },
-      });
+      // Keep the cart until payment succeeds; store the access code so the
+      // customer can retry the same order instead of creating a new one.
+      setRetryAccessCode(accessCode);
+      setIsSubmitting(false);
     } catch (err) {
       addToast("Failed to place order. Please try again.", "error");
       setIsSubmitting(false);
     }
+  };
+
+  const retryPayment = () => {
+    if (!retryAccessCode) return;
+    setIsSubmitting(true);
+    const paystackInstance = new PaystackPop();
+    paystackInstance.resumeTransaction(retryAccessCode, {
+      onLoad: () => {},
+      onSuccess: () => {
+        setCart([]);
+        setRetryAccessCode(null);
+        setOrderPlaced(true);
+        addToast("Payment completed — we're confirming your order. Order #" + placedOrder?.orderNumber, "info");
+        setIsSubmitting(false);
+      },
+      onCancel: () => {
+        addToast("Payment cancelled. You can retry again.", "info");
+        setIsSubmitting(false);
+      },
+      onError: (error: { message: string }) => {
+        addToast(`Payment error: ${error.message}`, "error");
+        setIsSubmitting(false);
+      },
+    });
   };
 
   // ─── Render ───────────────────────────────────────────────────────
@@ -542,6 +554,12 @@ const bannerTimerRef = useRef<any>(undefined);
                 </motion.span>
               )}
             </motion.button>
+            <Link
+              to="/track"
+              className="hidden md:inline-flex items-center gap-1.5 text-sm font-semibold text-gray-700 hover:text-orange-500 transition whitespace-nowrap"
+            >
+              <Phone size={16} /> Track Order
+            </Link>
           </div>
 
           {/* Mobile search */}
@@ -972,6 +990,7 @@ const bannerTimerRef = useRef<any>(undefined);
           <Route path="/admin" element={<Suspense fallback={<div>Loading admin…</div>}><AdminPanel /></Suspense>} />
           <Route path="/adminlogin" element={<Suspense fallback={<div>Loading admin…</div>}><AdminPanel /></Suspense>} />
 
+          <Route path="/track" element={<TrackPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </AnimatePresence>
@@ -1449,6 +1468,30 @@ const bannerTimerRef = useRef<any>(undefined);
                   ? `Thank you for shopping with CHIXAT SLIM FIT! Your payment has been confirmed and our team will contact you shortly to confirm delivery. Order #${placedOrder.orderNumber}`
                   : `Thank you for shopping with CHIXAT SLIM FIT! Your order (#${placedOrder.orderNumber}) has been placed and payment is being confirmed. Our team will contact you shortly.`}
             </p>
+            {placedOrder.paymentMethod === "paystack" && placedOrder.paymentStatus !== "paid" && (
+              <div className="mb-6">
+                <button
+                  onClick={retryPayment}
+                  disabled={isSubmitting}
+                  className={`w-full disabled:opacity-60 text-white font-bold py-3.5 rounded-lg transition text-base flex items-center justify-center gap-2 bg-green-600 hover:bg-green-700`}
+                >
+                  {isSubmitting ? (
+                    <span className="flex items-center justify-center gap-2">
+                      <svg className="animate-spin w-5 h-5" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                      </svg>
+                      Retrying…
+                    </span>
+                  ) : (
+                    <>💳 Retry payment — Order #${placedOrder.orderNumber}</>
+                  )}
+                </button>
+                <p className="text-center text-xs text-gray-400 mt-2">
+                  Your cart is kept. Retry to complete payment for the same order.
+                </p>
+              </div>
+            )}
             <div className="bg-orange-50 rounded-lg p-4 mb-6">
               <p className="text-sm text-orange-700 font-medium">
                 📞 Need help? Call us at:
@@ -1461,6 +1504,7 @@ const bannerTimerRef = useRef<any>(undefined);
               onClick={() => {
                 setOrderPlaced(false);
                 setPlacedOrder(null);
+                setRetryAccessCode(null);
                 setCheckoutOpen(false);
                 setOrderForm({
                   name: "",
@@ -1475,6 +1519,18 @@ const bannerTimerRef = useRef<any>(undefined);
               className="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 rounded-lg transition"
             >
               Continue Shopping
+            </button>
+            <button
+              onClick={() => {
+                setOrderPlaced(false);
+                setPlacedOrder(null);
+                setRetryAccessCode(null);
+                setCheckoutOpen(false);
+                navigate("/track");
+              }}
+              className="w-full mt-2 text-gray-600 hover:text-orange-500 text-sm font-medium transition underline"
+            >
+              Track Order #{placedOrder?.orderNumber}
             </button>
           </div>
         </div>
