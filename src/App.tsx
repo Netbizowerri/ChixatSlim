@@ -1,13 +1,14 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, Suspense, lazy } from "react";
 import { Routes, Route, Link, Navigate, useLocation, useNavigate, matchPath } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { ShoppingCart, Search, Menu, X, Phone, Star } from "lucide-react";
 import PaystackPop from "@paystack/inline-js";
 import HomePage from "./components/HomePage";
-import AdminPanel from "./components/admin/AdminPanel";
-import ProductPage from "./pages/ProductPage";
 import StickyFooter from "./components/StickyFooter";
 import ChatWidget from "./components/ChatWidget";
+
+const AdminPanel = lazy(() => import("./components/admin/AdminPanel"));
+const ProductPage = lazy(() => import("./pages/ProductPage"));
 import { loadProducts } from "./lib/productService";
 import { CATEGORY_GROUPS, categoryPath, getCategoryGroupId, getCategoryGroup, resolveCategoryParam } from "./lib/categories";
 import { productPath } from "./lib/slug";
@@ -957,17 +958,19 @@ const bannerTimerRef = useRef<any>(undefined);
           <Route
             path="/products/:slug"
             element={
-              <ProductPage
-                products={products}
-                loading={productsLoading}
-                formatPrice={formatPrice}
-                onAddToCart={addProductToCart}
-              />
+              <Suspense fallback={<div>Loading product…</div>}>
+                <ProductPage
+                  products={products}
+                  loading={productsLoading}
+                  formatPrice={formatPrice}
+                  onAddToCart={addProductToCart}
+                />
+              </Suspense>
             }
           />
 
-          <Route path="/admin" element={<AdminPanel />} />
-          <Route path="/adminlogin" element={<AdminPanel />} />
+          <Route path="/admin" element={<Suspense fallback={<div>Loading admin…</div>}><AdminPanel /></Suspense>} />
+          <Route path="/adminlogin" element={<Suspense fallback={<div>Loading admin…</div>}><AdminPanel /></Suspense>} />
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
