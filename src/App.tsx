@@ -663,15 +663,15 @@ const bannerTimerRef = useRef<any>(undefined);
             element={
               <motion.div key="shop" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }} className="bg-pattern-light">
             {/* ─── SHOP Header ─── */}
-            <div className="bg-green-700 py-12 text-white text-center flex flex-col justify-center items-center gap-2">
-              <p className="text-lime-200 text-xs font-bold uppercase tracking-widest">ChixatSlim Store</p>
-              <h2 className="text-2xl md:text-3xl font-black font-display">
+            <div className="bg-green-700 py-6 text-white text-center flex flex-col justify-center items-center gap-1">
+              <p className="text-lime-200 text-[10px] font-bold uppercase tracking-widest">ChixatSlim Store</p>
+              <h2 className="text-lg md:text-2xl font-black font-display leading-tight">
                 Slimming Teas, Shapewear & Nightwear
               </h2>
-              <p className="text-lime-100 text-sm">Three clear collections — teas are our hero. Pick a category below to begin.</p>
+              <p className="text-lime-100 text-xs">Three clear collections — teas are our hero. Pick a category below to begin.</p>
             </div>
 
-            <div className="max-w-7xl mx-auto px-4 py-6">
+            <div className="max-w-7xl mx-auto px-4 py-4">
               <div className="flex gap-4">
           {/* ─── Desktop Sidebar ─── */}
           <aside className="hidden lg:block w-60 flex-shrink-0">
@@ -741,17 +741,17 @@ const bannerTimerRef = useRef<any>(undefined);
           {/* ─── Main Area ─── */}
           <main className="flex-1 min-w-0">
             {/* Big, unmistakable category cards */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4">
               <Link
                 to="/shop"
                 onClick={() => setSearchQuery("")}
-                className={`rounded-xl p-4 text-left text-white shadow-md transition-all relative overflow-hidden ${
+                className={`rounded-xl p-3 text-left text-white shadow-md transition-all relative overflow-hidden ${
                   category === "all" ? "ring-4 ring-orange-300 -translate-y-0.5" : "hover:-translate-y-0.5 opacity-95"
                 }`}
                 style={{ background: GROUP_STYLES.all.gradient }}
               >
-                <span className="text-2xl">🛍️</span>
-                <p className="font-black text-base md:text-lg mt-1">All Products</p>
+                <span className="text-xl">🛍️</span>
+                <p className="font-black text-sm md:text-base mt-1">All Products</p>
                 <p className="text-xs opacity-90">{countForGroup("all")} items</p>
               </Link>
               {CATEGORY_GROUPS.map((g) => {
@@ -761,13 +761,13 @@ const bannerTimerRef = useRef<any>(undefined);
                   <Link
                     key={g.id}
                     to={categoryPath(g.id)}
-                    className={`rounded-xl p-4 text-left text-white shadow-md transition-all relative overflow-hidden ${
+                    className={`rounded-xl p-3 text-left text-white shadow-md transition-all relative overflow-hidden ${
                       active ? `ring-4 ${style.ring} -translate-y-0.5` : "hover:-translate-y-0.5 opacity-95"
                     }`}
                     style={{ background: style.gradient }}
                   >
-                    <span className="text-2xl">{g.emoji}</span>
-                    <p className="font-black text-base md:text-lg mt-1">{g.name}</p>
+                    <span className="text-xl">{g.emoji}</span>
+                    <p className="font-black text-sm md:text-base mt-1">{g.name}</p>
                     <p className="text-xs opacity-90">{countForGroup(g.id)} items · {g.tagline}</p>
                   </Link>
                 );
@@ -776,30 +776,30 @@ const bannerTimerRef = useRef<any>(undefined);
 
             {/* Hero Banner */}
             <div
-              className="rounded-lg overflow-hidden mb-4 relative"
+              className="rounded-lg overflow-hidden mb-3 relative"
               style={{ background: BANNERS[bannerIndex].bg }}
             >
-              <div className="p-6 md:p-10 text-white relative z-10">
-                <h2 className="text-xl md:text-2xl font-extrabold mb-2">
+              <div className="p-4 md:p-6 text-white relative z-10">
+                <h2 className="text-lg md:text-xl font-extrabold mb-1 leading-tight">
                   {BANNERS[bannerIndex].title}
                 </h2>
-                <p className="text-base md:text-lg opacity-90 mb-4">
+                <p className="text-sm md:text-base opacity-90 mb-3">
                   {BANNERS[bannerIndex].subtitle}
                 </p>
                 <Link
                   to={categoryPath(BANNERS[bannerIndex].target)}
-                  className="bg-white text-gray-900 px-6 py-2.5 rounded-full font-bold text-sm hover:bg-gray-100 transition inline-block"
+                  className="bg-white text-gray-900 px-4 py-2 rounded-full font-bold text-sm hover:bg-gray-100 transition inline-block"
                 >
                   {BANNERS[bannerIndex].cta} →
                 </Link>
               </div>
               {/* Dots */}
-              <div className="absolute bottom-4 right-4 flex gap-2">
+              <div className="absolute bottom-3 right-3 flex gap-2">
                 {BANNERS.map((_, i) => (
                   <button
                     key={i}
                     onClick={() => setBannerIndex(i)}
-                    className={`w-2.5 h-2.5 rounded-full transition ${
+                    className={`w-2 h-2 rounded-full transition ${
                       i === bannerIndex ? "bg-white" : "bg-white/40"
                     }`}
                   />
