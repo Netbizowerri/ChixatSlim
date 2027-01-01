@@ -422,7 +422,7 @@ const bannerTimerRef = useRef<any>(undefined);
 
   // ─── Render ───────────────────────────────────────────────────────
   return (
-    <div className="min-h-screen bg-gray-100 font-sans">
+    <div className="min-h-screen bg-gray-100 font-sans overflow-x-hidden">
       {/* ─── Toast Notifications ─── */}
       <div className="fixed top-4 right-4 z-[100] flex flex-col gap-2">
         {toasts.map((toast) => (
@@ -663,10 +663,12 @@ const bannerTimerRef = useRef<any>(undefined);
             element={
               <motion.div key="shop" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }} className="bg-pattern-light">
             {/* ─── SHOP Header ─── */}
-            <div className="bg-gradient-to-r from-green-700 via-lime-700 to-green-600 py-10 text-white text-center">
-              <p className="text-lime-200 text-xs font-bold uppercase tracking-widest mb-1">ChixatSlim Store</p>
-              <h2 className="text-3xl md:text-4xl font-black font-display">Slimming Teas, Shapewear & Nightwear</h2>
-              <p className="mt-2 text-lime-50 text-sm">Three clear collections — teas are our hero. Pick a category below to begin.</p>
+            <div className="bg-green-700 py-12 text-white text-center flex flex-col justify-center items-center gap-2">
+              <p className="text-lime-200 text-xs font-bold uppercase tracking-widest">ChixatSlim Store</p>
+              <h2 className="text-2xl md:text-3xl font-black font-display">
+                Slimming Teas, Shapewear & Nightwear
+              </h2>
+              <p className="text-lime-100 text-sm">Three clear collections — teas are our hero. Pick a category below to begin.</p>
             </div>
 
             <div className="max-w-7xl mx-auto px-4 py-6">
@@ -778,7 +780,7 @@ const bannerTimerRef = useRef<any>(undefined);
               style={{ background: BANNERS[bannerIndex].bg }}
             >
               <div className="p-6 md:p-10 text-white relative z-10">
-                <h2 className="text-2xl md:text-4xl font-extrabold mb-2">
+                <h2 className="text-xl md:text-2xl font-extrabold mb-2">
                   {BANNERS[bannerIndex].title}
                 </h2>
                 <p className="text-base md:text-lg opacity-90 mb-4">
