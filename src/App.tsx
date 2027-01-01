@@ -779,16 +779,16 @@ const bannerTimerRef = useRef<any>(undefined);
               className="rounded-lg overflow-hidden mb-3 relative"
               style={{ background: BANNERS[bannerIndex].bg }}
             >
-              <div className="p-4 md:p-6 text-white relative z-10">
-                <h2 className="text-lg md:text-xl font-extrabold mb-1 leading-tight">
+              <div className="p-3 md:p-4 text-white relative z-10">
+                <h2 className="text-sm md:text-lg font-extrabold mb-1 leading-tight">
                   {BANNERS[bannerIndex].title}
                 </h2>
-                <p className="text-sm md:text-base opacity-90 mb-3">
+                <p className="text-xs md:text-sm opacity-90 mb-2">
                   {BANNERS[bannerIndex].subtitle}
                 </p>
                 <Link
                   to={categoryPath(BANNERS[bannerIndex].target)}
-                  className="bg-white text-gray-900 px-4 py-2 rounded-full font-bold text-sm hover:bg-gray-100 transition inline-block"
+                  className="bg-white text-gray-900 px-3 py-1.5 rounded-full font-bold text-xs hover:bg-gray-100 transition inline-block"
                 >
                   {BANNERS[bannerIndex].cta} →
                 </Link>
